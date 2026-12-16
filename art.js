@@ -176,11 +176,23 @@ async function prepareArt(art,parts,options,decode=imageFrom,canvas=surfaceCanva
  check(Number.isFinite(scale)&&scale>0,'Invalid artwork scale.')
  let W=Math.ceil((xmax-xmin)*scale)+8,H=Math.ceil((ymax-ymin)*scale)+8
  let preview=canvas(W,H),ctx=preview.getContext('2d',{willReadFrequently:true}),sources=[],placements=[]
- let all=[]
+ let all=[],layers=[]
  for(let {part,img,doc,w,h,A,B,D,E,x,y} of entries){
  let mat=[A*scale,B*scale,E*scale,D*scale,(x-xmin)*scale+4,(y-ymin)*scale+4]
  placements.push({mat,w,h});let tmp=canvas(W,H),g=tmp.getContext('2d',{willReadFrequently:true})
  g.setTransform(...mat);g.imageSmoothingEnabled=true;g.drawImage(img,0,0,w,h);ctx.drawImage(tmp,0,0)
+ if(options.smart){
+ const ratio=256/Math.max(W,H),w=Math.round(W*ratio),h=Math.round(H*ratio)
+ const small=canvas(w,h).getContext('2d')
+ small.drawImage(tmp,0,0,w,h)
+ const pixels=small.getImageData(0,0,w,h).data
+ for(let i=0;i<pixels.length;i+=4){
+ if(pixels[i+3]<options.alpha||options.white&&Math.min(pixels[i],pixels[i+1],pixels[i+2])>=245)pixels[i+3]=0
+ }
+ layers.push({name:art.targets[part.i].name,pixels,w,h})
+ sources.push(doc?'SVG':'PNG')
+ continue
+ }
  let paths
  if(doc&&!options.white){
  try{
@@ -198,6 +210,7 @@ async function prepareArt(art,parts,options,decode=imageFrom,canvas=surfaceCanva
  check(paths.length,'Blank frame. Choose another costume or reduce the opacity threshold.')
  all.push({paths,level:part.level})
  }
+ if(options.smart)return {layers,preview,sources,parts,options,placements,scale}
  let bands=[],levels=[...new Set(all.map(a=>a.level))].sort((a,b)=>a-b)
  let tones=[]
  if(options.relief){

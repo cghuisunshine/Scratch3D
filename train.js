@@ -18,14 +18,17 @@ function makeTrain(length){
 }
 
 // Orthographic projection and per-pixel depth testing work offline without WebGL.
-function drawTrain(ctx,W,H,D){
- const {vertices,faces,normals,paint}=trainData
+function drawSolid(ctx,W,H,D,geometry){
+ const {vertices,faces,normals,paint}=geometry||trainData
+ const [length,width,height]=geometry?.dims||[100,40.6,58.3]
+ const highlight=geometry&&$('partEditor').open?+$('component').value:-1
  const w=ctx.canvas.width,h=ctx.canvas.height
  const ca=Math.cos(angle),sa=Math.sin(angle),ct=Math.cos(tilt),st=Math.sin(tilt)
- const scale=Math.min(W/124,H/105)*D*zoom
+ const span=Math.hypot(length,width)
+ const scale=geometry?Math.min(.87*W/span,.79*H/(span*Math.abs(st)+height*ct))*D*zoom:Math.min(W/124,H/105)*D*zoom
  const project=([x,y,z])=>{
   const back=y*ca-x*sa
-  return [w/2+scale*(x*ca+y*sa),h/2-scale*(back*st+(z-29)*ct),-back*ct+(z-29)*st]
+  return [w/2+scale*(x*ca+y*sa),h/2-scale*(back*st+(z-height/2)*ct),-back*ct+(z-height/2)*st]
  }
  const screen=vertices.map(project)
  ctx.save()
@@ -37,13 +40,13 @@ function drawTrain(ctx,W,H,D){
   ctx.fillStyle='#29245035'
   ctx.filter='blur('+5*D+'px)'
   ctx.beginPath()
-  ctx.ellipse(0,0,46*scale,21*scale,0,0,2*Math.PI)
+  ctx.ellipse(0,0,.46*length*scale,.5*width*scale,0,0,2*Math.PI)
   ctx.fill()
  }
  ctx.restore()
  const frame=ctx.getImageData(0,0,w,h),pixels=frame.data
  const depth=new Float32Array(w*h).fill(-Infinity)
- const colors=[colour,'#273041','#e33835','#ffc431','#a3b3c7','#f9faff','#ced4db','#151823']
+ const colors=geometry?.colors||[colour,'#273041','#e33835','#ffc431','#a3b3c7','#f9faff','#ced4db','#151823']
   .map(hex=>hex.slice(1).match(/../g).map(s=>parseInt(s,16)))
  for(let i=0;i<faces.length;i++){
   const [nx,ny,nz]=normals[i],side=nx*ca+ny*sa,back=ny*ca-nx*sa
@@ -51,7 +54,9 @@ function drawTrain(ctx,W,H,D){
   if(front<=0)continue
   const up=back*st+nz*ct
   const light=.55+.54*Math.max(0,.62*front+.71*up-.33*side)+.12*nz
-  const [r,g,b]=colors[paint[i]].map(c=>c*light)
+  const rgb=paint[i]===highlight?[255,171,39]:colors[paint[i]]
+  const floor=geometry?28:0
+  const r=Math.max(floor,rgb[0])*light,g=Math.max(floor,rgb[1])*light,b=Math.max(floor,rgb[2])*light
   const face=faces[i],a=screen[face[0]],v=screen[face[1]],u=screen[face[2]]
   const x0=Math.max(0,Math.ceil(Math.min(a[0],v[0],u[0]))),x1=Math.min(w-1,Math.max(a[0],v[0],u[0]))
   const y0=Math.max(0,Math.ceil(Math.min(a[1],v[1],u[1]))),y1=Math.min(h-1,Math.max(a[1],v[1],u[1]))

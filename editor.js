@@ -4,31 +4,44 @@ function singleArt(name,bytes){
  return {targets:[{name,currentCostume:0,costumes:[{name,md5ext:id,dataFormat:format}]}],assets:{[id]:bytes}}
 }
 function describeArt(item){
+ if(isSmart(item))return 'Smart 3D · '+item.surface.smart.parts.length+' estimated components'
  if(item.train)return '3D preset · Six fixed wheels · Hollow cab'
  return item.surface.sources.join(' + ')+' · '+(item.surface.options.relief?'Tonal relief':'Silhouette')+(model?.simplified?' · fine details simplified':'')
 }
 function syncMode(){
- let art=!!current.surface
+ let art=!!current.surface||!!current.train
  $('artBar').hidden=!current.art
  $('usePen').hidden=!current.lines||!art
  $('artInfo').textContent=art?describeArt(current):'Pen paths'
  $('penShape').hidden=art
  $('stroke').parentElement.hidden=art
  $('trainSettings').hidden=!current.hasTrain
- $('trainMode').value=current.train?'solid':'relief'
+ $('trainMode').value=current.train?'solid':isSmart(current)?'smart':'relief'
+ syncSmart()
  $('trainNote').hidden=!current.train
  $('artOpen').hidden=!current.art||!!current.train
- $('height').parentElement.hidden=!!current.train
- $('backing').hidden=!art||!!current.train
+ $('height').parentElement.hidden=isSolid(current)
+ $('backing').hidden=!art||isSolid(current)
  $('colorLabel').textContent=current.train?'Body colour':'Preview colour'
  $('slice').hidden=art
  $('slice').style.display=art?'none':''
  if(art)$('plateArt').checked=!!current.plate
  $('two').lastChild.textContent=art?'Artwork':'2D drawing'
 }
-$('trainMode').onchange=()=>{
- current.train=$('trainMode').value==='solid'
- select(current)
+$('trainMode').onchange=async()=>{
+ const item=current,mode=$('trainMode').value
+ try{
+ if(mode!=='solid'&&(!item.surface||(mode==='smart')!==!!item.surface.smart)){
+ const {parts,options}=item.surface||{parts:trainParts(item.art),options:artDefaults()}
+ const surface=await prepareArt(item.art,parts,{...options,smart:mode==='smart'})
+ const next=mode==='smart'?await reconstruct(surface):surface
+ if(current!==item)return
+ item.surface=next
+ }
+ if(!item.surface)item.surface=await prepareArt(item.art,trainParts(item.art),artDefaults())
+ item.train=mode==='solid'
+ select(item)
+ }catch(e){syncMode();notice('warning',e.message)}
 }
 async function importItem(f){
  let bytes=new Uint8Array(await f.arrayBuffer()),item={name:f.name.replace(/\.(sb3|svg|png)$/i,'')}
@@ -41,16 +54,13 @@ async function importItem(f){
  if(!item.lines){
  // Match both V2 assets, so unrelated projects named Thomas keep their own artwork.
  const parts=trainParts(item.art)
- if(parts){
- item.surface=await prepareArt(item.art,parts,artDefaults())
- return {...item,hasTrain:true,train:true,plate:true}
- }
- let error
- for(let i=0;i<Math.min(item.art.targets.length,5);i++){
- try{item.surface=await prepareArt(item.art,[newPart(item.art,i)],artDefaults());break}catch(e){error=e}
- }
- if(!item.surface){
- item.artOnlyError=error?.message||'Pick a different costume.'
+ if(parts){item.hasTrain=true;item.plate=true}
+ try{
+ const selected=parts||suggestLayers(item.art)
+ const surface=await prepareArt(item.art,selected,{...artDefaults(),smart:true})
+ item.surface=await reconstruct(surface)
+ }catch(e){
+ item.artOnlyError=e.message+' Open Costume studio to choose layers or Relief.'
  }
  }
  return item
@@ -59,7 +69,7 @@ function showArt(){
  let item=current,art=item.art
  if(!art)return
  let prior=item.surface||item.lastArt
- let parts=prior?prior.parts.map(p=>({...p})):[newPart(art)],options={...(prior?.options||artDefaults())}
+ let parts=prior?prior.parts.map(p=>({...p})):[newPart(art)],options={...(prior?.options||{...artDefaults(),smart:true})}
  let index=0,revision=0,ready=null,timer
  $('modal').classList.add('editor')
  $('modal').addEventListener('close',()=>{clearTimeout(timer);revision++;$('modal').classList.remove('editor')},{once:true})
@@ -76,9 +86,10 @@ function showArt(){
  <label for=costume>Costume</label><div class=row><button id=prevFrame aria-label="Previous costume">‹</button><select id=costume></select><button id=nextFrame aria-label="Next costume">›</button></div>
  <div class=pair><label>X offset<input type=number id=posx min=-2000 max=2000></label><label>Y offset<input type=number id=posy min=-2000 max=2000></label></div>
  <div class=pair><label>Scale (%)<input id=scalePart type=number min=1 max=1000></label><label>Turn (°)<input id=turnPart type=number min=-360 max=360></label></div>
- <label for=levelPart>Layer height</label><select id=levelPart><option value=1>1 · Base</option><option value=2>2 · Middle</option><option value=3>3 · High</option><option value=4>4 · Top</option></select>
- <small>Higher levels sit above lower ones. Layers at the same height merge.</small>
- <hr><label for=method>Surface</label><select id=method><option value=tone>Relief from dark areas</option><option value=sil>Flat silhouette</option></select>
+ <div id=levelBox><label for=levelPart>Layer height</label><select id=levelPart><option value=1>1 · Base</option><option value=2>2 · Middle</option><option value=3>3 · High</option><option value=4>4 · Top</option></select>
+ <small>Higher levels sit above lower ones. Layers at the same height merge.</small></div>
+ <hr><label for=method>Conversion</label><select id=method><option value=smart>Smart 3D</option><option value=tone>Relief from dark areas</option><option value=sil>Flat silhouette</option></select>
+ <small id=estimateNote>Build to estimate shapes and depth. Rebuilding from layers replaces component edits.</small>
  <div id=tones><label for=darkness>Detail threshold</label><input id=darkness type=range min=70 max=245></div>
  <label class=check><input type=checkbox id=white>Remove white background</label>
  <div id=opacityBox><label for=opacity>Opacity threshold</label><input id=opacity type=range min=1 max=254></div>
@@ -100,7 +111,9 @@ function showArt(){
  t.costumes.forEach((c,i)=>$('costume').add(new Option((i+1)+' · '+c.name+' ('+c.dataFormat.toUpperCase()+')',i)))
  $('costume').value=p.frame;$('prevFrame').disabled=!p.frame;$('nextFrame').disabled=p.frame>=t.costumes.length-1
  for(let [id,key] of Object.entries(fields))$(id).value=p[key]
- $('method').value=options.relief?'tone':'sil';$('tones').hidden=!options.relief
+ $('method').value=options.smart?'smart':options.relief?'tone':'sil'
+ $('levelBox').hidden=!!options.smart;$('estimateNote').hidden=!options.smart
+ $('tones').hidden=options.smart||!options.relief
  $('white').checked=options.white;$('opacity').value=options.alpha;$('darkness').value=options.dark
  buttons()
  }
@@ -126,7 +139,7 @@ function showArt(){
  let next=await prepareArt(art,parts.map(p=>({...p})),{...options})
  if(v!==revision)return
  ready=next;paintBoard()
- $('sourceType').textContent=next.sources.join(' + ');$('opacityBox').hidden=!next.sources.some(a=>a.includes('traced'))&&!options.relief
+ $('sourceType').textContent=next.sources.join(' + ');$('opacityBox').hidden=!options.smart&&!next.sources.some(a=>a.includes('traced'))&&!options.relief
  $('applyArt').disabled=false
  }catch(e){if(v===revision){paintBoard();notice('artProblem',e.message);$('sourceType').textContent='Choose another frame'}}
  },75)
@@ -143,7 +156,7 @@ function showArt(){
  on('restorePart',()=>{Object.assign(parts[index],{x:0,y:0,scale:100,angle:0});fieldsSync();schedule()})
  on('addPart',()=>{let i=art.targets.findIndex((t,j)=>!t.isStage&&!parts.some(p=>p.i===j));parts.push(newPart(art,i===-1?parts[index].i:i,Math.min(4,parts.length+1)));index=parts.length-1;fieldsSync();schedule()})
  on('deletePart',()=>{parts.splice(index,1);index=Math.max(0,index-1);fieldsSync();schedule()})
- $('method').onchange=()=>{options.relief=$('method').value==='tone';fieldsSync();schedule()}
+ $('method').onchange=()=>{options.smart=$('method').value==='smart';options.relief=$('method').value!=='sil';fieldsSync();schedule()}
  $('white').onchange=()=>{options.white=$('white').checked;schedule()}
  $('opacity').oninput=()=>{options.alpha=+$('opacity').value;schedule()}
  $('darkness').oninput=()=>{options.dark=+$('darkness').value;schedule()}
@@ -156,9 +169,11 @@ function showArt(){
  p.x=Math.round((p.x+(e.clientX-dragging[0])*k)*10)/10;p.y=Math.round((p.y-(e.clientY-dragging[1])*k)*10)/10
  dragging=null;fieldsSync();schedule()
  }
- on('applyArt',()=>{
+ on('applyArt',async()=>{
  if(!ready)return
- item.surface=ready;item.artOnlyError=null
+ try{item.surface=options.smart?await reconstruct(ready):ready}
+ catch(e){notice('artProblem',e.message);return}
+ item.train=false;item.artOnlyError=null
  $('modal').close();select(item)
  })
  fieldsSync();schedule()
