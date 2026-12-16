@@ -1,16 +1,17 @@
 // Pre-unioned geometry so the preview and STL share exactly the same surface.
 let trainData
-function makeTrain(length){
- if(!trainData){
-  const files=unzipSync(Uint8Array.from(atob(trainMesh),c=>c.charCodeAt(0)))
+function unpackSolid(data){
+  const files=unzipSync(Uint8Array.from(atob(data),c=>c.charCodeAt(0)))
   const points=new Float32Array(files.positions.buffer,files.positions.byteOffset)
   const indices=new Uint16Array(files.indices.buffer,files.indices.byteOffset)
   const vertices=[],faces=[]
   for(let i=0;i<points.length;i+=3)vertices.push([points[i],points[i+1],points[i+2]])
   for(let i=0;i<indices.length;i+=3)faces.push([indices[i],indices[i+1],indices[i+2]])
   const normals=faces.map(face=>normal(face.map(i=>vertices[i])))
-  trainData={vertices,faces,normals,paint:files.paint}
- }
+  return {vertices,faces,normals,paint:files.paint}
+}
+function makeTrain(length){
+ trainData??=unpackSolid(trainMesh)
  const {vertices,faces}=trainData,k=length/100
  const scaled=vertices.map(v=>v.map(x=>x*k))
  return {train:true,w:length,h:40.6*k,depth:58.3*k,tris:faces.map(face=>face.map(i=>scaled[i])),

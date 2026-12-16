@@ -1,7 +1,7 @@
 const shapeNames={box:'Box',rounded:'Rounded box',ellipsoid:'Sphere / ellipsoid',disk:'Cylinder · front',barrel:'Cylinder · horizontal',post:'Cylinder · upright',wheel:'Wheel with hub',wedge:'Wedge',pyramid:'Pyramid',profile:'Rounded outline'}
 const smartFields={width:'Width',height:'Height',depth:'Depth',angle:'Turn (°)',x:'X · right',y:'Y · back',z:'Z · up'}
 const isSmart=item=>!item.train&&!!item.surface?.smart
-const isSolid=item=>item.train||isSmart(item)
+const isSolid=item=>!!item.glb||item.train||isSmart(item)
 
 function suggestLayers(art){
  const candidates=art.targets.map((t,i)=>({t,i})).filter(({t})=>!t.isStage&&!/thumbnail|backdrop|background|title screen|缩略图|背景/i.test(t.name))

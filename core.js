@@ -293,6 +293,7 @@ function normal([a,b,c]){
 }
 function stl(m){
  let buf=new Uint8Array(84+50*m.tris.length),dv=new DataView(buf.buffer),p=84
+ if(m.credit)buf.set(strToU8(m.credit).subarray(0,80))
  dv.setUint32(80,m.tris.length,true)
  for(let tri of m.tris){for(let v of [...normal(tri),...tri.flat()]){dv.setFloat32(p,v,true);p+=4}p+=2}
  return buf

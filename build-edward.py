@@ -1,0 +1,130 @@
+"""Original solid reconstruction fitted to a side view of Edward the Blue Engine.
+Reference by Sea Land Air, base by james_ae86, CC BY 4.0. See START-HERE.md.
+Requires manifold3d 4, numpy and trimesh. Outputs self-contained preview data.
+"""
+import base64
+import io
+import json
+from pathlib import Path
+import zipfile
+import numpy as np
+import trimesh
+from manifold3d import Manifold as M, OpType
+
+blue, navy, red, gold, steel, white, grey, black, cream = range(9)
+parts, colors, models = [], {}, {}
+
+
+def add(color, obj):
+    shape = obj.as_original()
+    colors[shape.original_id()] = color
+    parts.append(shape)
+
+
+def box(x, y, z, w, d, h):
+    return M.cube((w, d, h), True).translate((x, y, z))
+
+
+def cylinder(x, y, z, r, length, axis='z'):
+    rotation = {'x': (0, 90, 0), 'y': (90, 0, 0), 'z': (0, 0, 0)}
+    return M.cylinder(length, r, r, 48, True).rotate(rotation[axis]).translate((x, y, z))
+
+
+def oval(x, y, z, a, b, c):
+    return M.sphere(1, 28).scale((a, b, c)).translate((x, y, z))
+
+
+def axle(x, r, color):
+    z = r-.15
+    add(black, cylinder(x, 0, z, 3.2, 28, 'y'))
+    for s in (-1, 1):
+        add(black, cylinder(x, s*13, z, r, 4, 'y'))
+        add(color, cylinder(x, s*15, z, r-1, 1.5, 'y'))
+        add(navy, cylinder(x, s*16, z, 2.7, 2, 'y'))
+        for angle in range(0, 180, 30):
+            add(color, M.cube((2*r-2.5, 1.3, 1), True).rotate((0, angle, 0)).translate((x, s*15.7, z)))
+
+
+def roof(x, w, z):
+    add(navy, cylinder(x, 0, z-43, 43, w, 'x') ^ box(x, 0, z-2, w+1, 35, 5))
+
+
+def save(name):
+    solid = M.batch_boolean(parts, OpType.Add) ^ box(0, 0, 40, 600, 80, 80)
+    mesh = solid.simplify(.001).to_mesh()
+    vertices = mesh.vert_properties[:, :3].astype('<f4')
+    faces = mesh.tri_verts
+    model = trimesh.Trimesh(vertices, faces, process=False)
+    print(name, model, model.extents, len(solid.decompose()))
+    assert model.is_volume and len(solid.decompose()) == 1 and model.area_faces.min() > 0
+    assert len(vertices) < 65536
+    paint = np.repeat([colors.get(i, black) for i in mesh.run_original_id], np.diff(mesh.run_index)//3)
+    data = io.BytesIO()
+    with zipfile.ZipFile(data, 'w') as archive:
+        for key, arr in [('positions', vertices), ('indices', faces.astype('<u2')), ('paint', paint.astype('u1'))]:
+            archive.writestr(zipfile.ZipInfo(key), arr.tobytes(), compress_type=zipfile.ZIP_DEFLATED)
+    models[name] = base64.b64encode(data.getvalue()).decode()
+
+
+# Engine, including the smaller leading truck and two large coupled drivers.
+add(black, box(0, 0, 12, 86, 23, 12))
+add(red, box(0, 0, 16, 94, 33, 5))
+add(steel, box(0, 0, 19, 93, 33, 1.6))
+for x in (20, 37):
+    axle(x, 7.6, blue)
+for x in (-26, -4):
+    axle(x, 10.5, blue)
+cab = box(-34, 0, 33, 21, 32, 28) - box(-34, 0, 41, 17, 28, 18)
+for x in (-39, -29):
+    cab -= box(x, 0, 39, 7, 38, 10)
+for s in (-1, 1):
+    cab -= cylinder(-34, s*10, 41, 3, 25, 'x')
+    add(gold, cylinder(-23.5, s*10, 41, 3.8, 1.2, 'x') - cylinder(-23.5, s*10, 41, 3, 3, 'x'))
+    add(steel, box(-15, s*17, 10.35, 25, 1.6, 2))
+    for x in (-26, -4):
+        add(blue, cylinder(x, s*13, 17, 9.8, 5, 'y') ^ box(x, s*13, 23, 23, 6, 9))
+    for t in (-1, 1):
+        add(black, cylinder(t*48, s*11, 16, 2.6, 4, 'x'))
+add(blue, cab)
+roof(-34, 24, 50)
+add(blue, cylinder(-2, 0, 32, 10.4, 44, 'x'))
+for x in (-19, -5, 10):
+    add(red, cylinder(x, 0, 32, 10.85, 1.3, 'x'))
+add(blue, cylinder(-1, 0, 43, 4.5, 6))
+add(blue, oval(-1, 0, 46, 4.5, 4.5, 4))
+add(navy, box(8, 0, 22, 59, 17, 7))
+add(black, cylinder(29, 0, 32, 11, 21, 'x'))
+add(black, M.cylinder(10, 3.3, 4, 48).translate((30, 0, 42)))
+add(navy, cylinder(30, 0, 52, 5, 2))
+add(grey, oval(39, 0, 32, 4.4, 10.3, 10.3))
+for s in (-1, 1):
+    add(white, oval(42.7, s*3.7, 34, 1.55, 2.45, 3))
+    add(black, oval(44, s*3.7, 34, .9, 1.25, 1.7))
+    add(navy, oval(42.2, s*3.7, 38, .85, 2.5, .65))
+add(grey, oval(43, 0, 31, 2, 1.55, 1.5))
+smile = [oval(42.7, y, 27.5+.11*y*y, .74, .74, .74) for y in range(-4, 5)]
+for a, b in zip(smile, smile[1:]):
+    add(black, (a+b).hull())
+save('engine')
+
+# Fixed couplers, coal tender with raised number 2 and the passenger coach.
+add(black, box(-80, 0, 12, 85, 8, 5))
+add(black, box(-82, 0, 12, 54, 23, 10))
+for x in (-100, -82, -64):
+    axle(x, 7.5, blue)
+add(red, box(-82, 0, 15, 56, 32, 3))
+add(blue, box(-82, 0, 25, 55, 31, 19))
+add(black, oval(-82, 0, 34, 25, 14, 4))
+for s in (-1, 1):
+    for x, z, w, h in [(0, 30, 8, 1.8), (-3, 27.5, 2, 5), (0, 25, 8, 1.8), (3, 22.5, 2, 5), (0, 20, 8, 1.8)]:
+        add(gold, box(-82+s*x, s*16, z, w, 1.8, h))
+add(black, box(-176, 0, 12, 112, 23, 10))
+for x in (-215, -137):
+    axle(x, 8, navy)
+coach = box(-176, 0, 29, 114, 31, 29)
+for x in range(-227, -119, 10):
+    coach -= box(x, 0, 34, 6, 40, 12)
+add(cream, coach)
+roof(-176, 117, 47)
+save('full')
+Path(__file__).with_name('edward-mesh.js').write_text('// Generated by build-edward.py. Credits in START-HERE.md\nconst edwardMeshes='+json.dumps(models)+'\n')

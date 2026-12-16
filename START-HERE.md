@@ -2,6 +2,16 @@
 
 Extract the ZIP and open index.html in a modern desktop browser. For GitHub Pages, upload the extracted files together in the publishing folder with index.html at its root. No build step is required. The default converter runs entirely in your browser. Optional AI reconstruction uses a remote endpoint.
 
+## Edward and Sketchfab
+
+Choose **Edward → Open 3D model** under **Try a sample**. Select **Engine only** or **Engine, tender and coach** in Model settings. Both print models work offline. Scale the train with **Longest side**, then choose **Download STL**. The wheels and couplers are fixed. Check supports and small details in your slicer.
+
+The reference is [Edward the Blue Engine](https://sketchfab.com/3d-models/edward-the-blue-engine-fc463b4b7b9549aa92d9ec57206e729a) by Sea Land Air, based on a model by james_ae86, licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). PenForm’s adaptations use hand-fitted dimensions, simplified details, solid wheels, a raised number and joined components. Retain this credit, source, license and modification notice when sharing. The original mesh and textures are hosted on Sketchfab. Run `python3 build-edward.py` with the same Python dependencies as the Thomas builder to regenerate the offline meshes.
+
+**Import project → Sketchfab model URL** opens the official online viewer. Loading it contacts Sketchfab. Choose **Align side view** for Edward or rotate another model manually. **Use view in Costume studio** captures one image for Smart 3D, optional AI reconstruction, relief or silhouette. A captured image cannot preserve all the details of a 3D mesh.
+
+For the original geometry, sign in on Sketchfab, download an available GLB and select **Import downloaded GLB**, or drop it onto the page. PenForm reads static, uncompressed, self-contained GLB 2.0 triangle meshes under 32 MB and up to 250,000 faces. The preview uses base colours and omits textures and animation. STL export preserves separate parts and open surfaces. Review and repair the result before printing.
+
 ## Build a model from artwork
 
 Choose **Import project** and open an SB3, SVG or PNG. Under **Model settings → Conversion**, choose **Smart 3D** or **Smart 3D with AI** for any imported project. Pen projects open in **Pen drawing** mode. Switching to Smart 3D uses the traced strokes. To use a saved sprite costume instead, select it in Costume studio. Choose **Pen drawing** to return to the original paths. For other projects **Smart 3D** estimates a solid from the current costumes of up to eight nearby sprites. It skips stage backdrops and thumbnails. Use **Costume studio** to change the selection, align layers, or remove a white background. Use **Build 3D model** to recalculate the parts. Rebuilding replaces component edits.

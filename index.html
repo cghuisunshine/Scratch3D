@@ -30,15 +30,28 @@
 #aiDialog .link{font-size:14px}
 #compareMode{margin-top:6px}#aiRefine{color:var(--p);margin-top:12px}
 @media(max-width:450px){nav #help,nav #lab{font-size:0;gap:0;padding:10px}nav #help svg,nav #lab svg{display:block;width:20px;height:20px}}
+.edwardStart{margin:12px 0;padding:12px 16px;border-radius:12px;background:#f3f1ff;flex-wrap:wrap}
+.edwardStart small{display:block}
+.viewerDialog{width:min(96%,900px)}
+#viewerSlot iframe{display:block;border:0;width:100%;height:clamp(240px,48vh,535px);background:#eaeaf3;border-radius:12px}
+.viewerChoices{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.viewerChoices p{font-size:14px;margin:6px 0 12px}
+#viewerStatus{display:block;margin-top:8px}
+#modelLink input{min-width:0;flex:1;padding:12px;border:1px solid var(--line);border-radius:10px;font:inherit}
+.onlineCube{background:#e6f4ff;color:#1966a9;border-radius:12px;display:grid;place-items:center;width:52px;height:52px;flex:none}
+.onlineCube svg{width:30px;height:30px}
+@media(max-width:720px){.viewerChoices{grid-template-columns:1fr;gap:4px}.onlineCube{width:34px;height:36px}.onlineCube svg{width:23px;height:23px}}
 </style>
 <header><nav><svg viewBox="0 0 40 40" class=brand><rect width="40" height="40" rx="12" fill="#6243dc"/><path fill="#fff" d="M6 15 20 7l14 8-14 8z"/><path fill="none" stroke="white" stroke-width="2.6" stroke-linejoin="round" d="m7 21 13 7 13-7M7 26l13 7 13-7"/></svg><strong>PenForm</strong><span class=row><i data-i=lock></i> Offline by default</span><button id=lab aria-label="Print checks" title="Print checks"><i data-i=printer></i>Print checks</button><button id=help aria-label="Teacher guide" title="Teacher guide"><i data-i=book></i>Teacher guide</button><button id=menuToggle title="AI settings" aria-label="Menu · AI settings" aria-haspopup="dialog" aria-controls="aiDialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button></nav></header>
 <main><div class="split intro"><div><h1>Scratch to 3D</h1><p>Turn Scratch drawings and sprite costumes into printable models.</p></div><div class="row actions"><button id=demoArt>Try costume studio</button><button class=primary id=upload><i data-i=upload></i>Import project</button></div></div>
 <div id=queue></div><div id=error class=notice role=alert hidden></div>
+<p id=meshCredit hidden><a id=meshLink rel="noopener noreferrer" target="_blank">Source on Sketchfab ↗</a><span id=meshAuthor hidden> · Edward the Blue Engine by Sea Land Air · Base by james_ae86 · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></span></p>
 <div id=artBar hidden><div><b id=sourceName></b><small id=artInfo></small></div><div class=row><button id=usePen>Use Pen</button><button id=artOpen>Costume studio</button></div></div><div class=grid><section class="card stage"><div class=scene><canvas id=view aria-label="Model preview. Drag to rotate or use the arrow keys." tabindex=0></canvas>
 <div class=tools><button class=active id=three><i data-i=cube></i>3D model</button><button id=two><i data-i=pen></i>2D drawing</button></div>
 <div class=zoom><button id=plus aria-label="Zoom in"><i data-i=plus></i></button><button id=minus aria-label="Zoom out"><i data-i=minus></i></button><button id=home aria-label="Reset view"><i data-i=fit></i></button></div><div class=hint id=hint><i data-i=rotate></i>Drag to rotate · Scroll to zoom</div></div>
 <div class="split foot"><div class=row><b id=title></b><span class=pill id=tag>Sample</span></div><small id=dims></small></div></section>
 <aside class=card><div class=split><h2>Model settings</h2><button class=link id=reset>Reset</button></div>
+<div id=edwardSettings hidden><label for=edwardVersion>Edward print model</label><select id=edwardVersion><option value=engine>Engine only</option><option value=full>Engine, tender and coach</option></select><small>Hand-built approximation of the Sketchfab reference.</small></div>
 <div id=trainSettings hidden><label id=conversionLabel for=trainMode>Conversion</label><select id=trainMode></select><small id=trainNote>Modeled from the side view with estimated depth. STL exports a single solid without colour.</small></div>
 <div id=smartPanel hidden>
 <small>Smart 3D estimates depth from your artwork. Colours appear in the preview only.</small>
@@ -56,7 +69,7 @@
 <div hidden id=engrave><label class=check><input type=checkbox id=stamp>Engrave project name</label><small>Uses up to 16 characters from the filename. Use initials for privacy.</small></div><div id=sliders></div><div class=label id=colorLabel>Preview colour</div><div class=row id=colors></div>
 <div id=warning class=notice hidden></div><hr><button id=export class="primary full"><i data-i=download></i>Download STL</button><button id=slice class=full><i data-i=printer></i>Prepare G-code</button></aside></div>
 <div class="split examples"><h2>Try a sample</h2><button class=link id=source><i data-i=download></i>Get sample .sb3</button></div><div class=samples id=samples></div>
-<footer class=split><span>Drop .sb3, .svg or .png files anywhere to import.</span><button class=link id=batch>Class exports</button></footer></main>
+<footer class=split><span>Drop .sb3, .glb, .svg or .png files anywhere to import.</span><button class=link id=batch>Class exports</button></footer></main>
 <dialog id=aiDialog aria-labelledby=aiTitle>
 <div class=split><h2 id=aiTitle>AI settings</h2><button id=aiClose aria-label="Close AI settings"><i data-i=x></i></button></div>
 <div id=aiRequest hidden>
@@ -77,6 +90,7 @@
 <div class=notice role=alert id=aiError hidden></div>
 <div class="split actions"><button id=aiCancel>Cancel</button><button id=aiSubmit class=primary>Save settings</button></div>
 </dialog>
+<input id=meshFile type=file accept=".glb" hidden>
 <dialog id=building aria-labelledby=buildStatus><h2 id=buildStatus role=status>Building model…</h2><progress></progress><button id=stopBuild class=full>Cancel build</button></dialog>
-<dialog id=modal><div class=split><h2 id=heading></h2><button aria-label=Close id=close><i data-i=x></i></button></div><div id=content></div><input type=file id=file accept=".sb3,.svg,.png" multiple hidden></dialog>
-<script src=lib.js></script><script src=letter.js></script><script src=core.js></script><script src=slice.js></script><script src=drawing.js></script><script src=art.js></script><script src=train-mesh.js></script><script src=train.js></script><script src="app.js?v=35c75a072b"></script><script src=thomas.js></script><script src="smart-worker.js?v=537beb556d"></script><script src="smart.js?v=e7f672ebf3"></script><script src="prompt-bundle.js?v=4e75a913e1"></script><script src="ai.js?v=d07ef470cd"></script><script src="editor.js?v=8c8f1f0cb3"></script><script src=lab.js></script></html>
+<dialog id=modal><div class=split><h2 id=heading></h2><button aria-label=Close id=close><i data-i=x></i></button></div><div id=content></div><input type=file id=file accept=".sb3,.svg,.png,.glb" multiple hidden></dialog>
+<script src=lib.js></script><script src=letter.js></script><script src="core.js?v=10ac43b1fe"></script><script src=slice.js></script><script src=drawing.js></script><script src=art.js></script><script src=train-mesh.js></script><script src=train.js></script><script src="app.js?v=4a785a356c"></script><script src=thomas.js></script><script src="smart-worker.js?v=537beb556d"></script><script src="smart.js?v=778c038874"></script><script src="prompt-bundle.js?v=4e75a913e1"></script><script src="ai.js?v=d07ef470cd"></script><script src="editor.js?v=370a83d80e"></script><script src="glb.js?v=047c203329"></script><script src="edward-mesh.js?v=e6eff8a9a9"></script><script src="sketchfab.js?v=db3ccd6979"></script><script src="lab.js?v=32d76dd21e"></script></html>

@@ -30,14 +30,22 @@ function syncConversion(item){
  menu.value=mode
 }
 function syncMode(){
- let art=!!current.surface||!!current.train
+ const mesh=!!current.glb
+ let art=!!current.surface||!!current.train||mesh
+ $('edwardSettings').hidden=!current.preset
+ if(current.preset)$('edwardVersion').value=current.preset
+ $('meshCredit').hidden=!current.source
+ $('meshLink').href=current.source||''
+ $('meshAuthor').hidden=!current.source||current.source!==edwardURL
+ $('two').hidden=mesh
  $('artBar').hidden=!current.art
  $('usePen').hidden=!current.lines||!art
- $('artInfo').textContent=art?describeArt(current):current.lines?'Pen paths':'Choose artwork'
+ $('artInfo').textContent=mesh?'Imported GLB':art?describeArt(current):current.lines?'Pen paths':'Choose artwork'
  $('penShape').hidden=art
  $('stroke').parentElement.hidden=art
  syncConversion(current)
  syncSmart()
+ if(mesh)$('colorLabel').hidden=$('colors').hidden=true
  $('trainNote').hidden=!current.train
  $('artOpen').hidden=!current.art||!!current.train
  $('height').parentElement.hidden=isSolid(current)
@@ -113,8 +121,9 @@ function addPenArtwork(item){
  item.penIndex=art.targets.length
  art.targets.push({name:'Pen drawing',currentCostume:0,costumes:[{name:'Traced strokes',md5ext:key,dataFormat:'svg'}]})
 }
-async function importItem(f){
+async function importItem(f,source){
  let bytes=new Uint8Array(await f.arrayBuffer()),item={name:f.name.replace(/\.(sb3|svg|png)$/i,'')}
+ if(/\.glb$/i.test(f.name))return {name:f.name.slice(0,-4),glb:readGLB(bytes),source}
  if(/\.(png|svg)$/i.test(f.name))item.art=singleArt(f.name,bytes)
  else{
  let p=read(bytes)
