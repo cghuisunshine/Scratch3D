@@ -19,14 +19,13 @@ function aiDialog(surface){
  $('copyPanel').hidden=!!surface
  $('copyText').hidden=true
  $('copyStatus').textContent='Paste into another AI and attach your .sb3 file.'
- $('aiStorage').hidden=!surface
  $('aiIntro').hidden=!!surface
  $('aiTitle').textContent=surface?'Smart 3D with AI':'AI settings'
  $('aiSubmit').textContent=surface?'Send & build':'Save settings'
- $('aiEndpoint').required=!!surface
- $('aiEndpoint').value=aiEndpoint
+ $('aiEndpoint').value=surface?'':aiEndpoint
  $('aiNotes').value=''
- notice('aiError','')
+ $('aiSubmit').disabled=!!surface&&!aiEndpoint
+ notice('aiError',$('aiSubmit').disabled?'Set up your service in ☰ AI settings before sending.':'')
  if(surface){
   const {preview}=surface,canvas=surfaceCanvas(preview.width,preview.height)
   const ctx=canvas.getContext('2d')
@@ -45,11 +44,11 @@ function aiDialog(surface){
   on('aiCancel',()=>dialog.close())
   on('aiSubmit',()=>{
    try{
-    const address=$('aiEndpoint').value.trim()
-    const endpoint=surface||address?endpointURL(address):''
     if(surface){
-     result={endpoint,image:$('aiPreview').src.split(',')[1],notes:$('aiNotes').value.trim()}
+     result={endpoint:endpointURL(aiEndpoint),image:$('aiPreview').src.split(',')[1],notes:$('aiNotes').value.trim()}
     }else{
+     const address=$('aiEndpoint').value.trim()
+     const endpoint=address?endpointURL(address):''
      aiEndpoint=endpoint
      try{
       if(endpoint)localStorage.setItem(endpointKey,endpoint)

@@ -20,7 +20,7 @@ After editing `modeling-prompt.md` or `build-train.py`, run `python3 build-promp
 
 Open **☰ → AI settings** to save an endpoint in this browser. No endpoint is preconfigured. To forget a saved address, clear the field and save again. Use a trusted HTTPS endpoint or a local development server. Keep credentials on the server.
 
-Select **Smart 3D with AI** under Model settings or in Costume studio, or choose **Refine with AI** on a generated model. Review the image and URL. Add optional instructions such as “Include two cab windows, mirrored wheels and raised connecting rods.” **Send & build** sends a flattened JPEG and modeling instructions including your notes. The Scratch archive, scripts, audio and original file name stay local. Cancelling after sending stops the browser waiting but cannot recall the image.
+Select **Smart 3D with AI** under Model settings or in Costume studio, or choose **Refine with AI** on a generated model. Review the image. The service address appears only in AI settings. Add optional instructions such as “Include two cab windows, mirrored wheels and raised connecting rods.” **Send & build** sends a flattened JPEG and modeling instructions including your notes. The Scratch archive, scripts, audio and original file name stay local. Cancelling after sending stops the browser waiting but cannot recall the image.
 
 AI estimates can omit details or introduce loose parts. Open **Edit components** to correct the result. **Cut opening** removes a volume, for example a window through the cab. Editing, switching between cached versions and exporting the STL run locally. Rebuilding from Costume studio starts a new set of versions.
 

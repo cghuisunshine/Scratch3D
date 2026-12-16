@@ -184,7 +184,7 @@ function showArt(){
  for(let [id,key] of Object.entries(fields))$(id).value=p[key]
  $('method').value=options.ai?'ai':options.smart?'smart':options.relief?'tone':'sil'
  $('applyArt').textContent=options.ai?'Review AI request':'Build 3D model'
- $('estimateNote').textContent=options.ai?'Review the image and endpoint before sending. Estimates can be edited locally.':'Build to estimate shapes and depth. Rebuilding from layers replaces component edits.'
+ $('estimateNote').textContent=options.ai?'Review the image before sending. Estimates can be edited locally.':'Build to estimate shapes and depth. Rebuilding from layers replaces component edits.'
  $('levelBox').hidden=!!options.smart;$('estimateNote').hidden=!options.smart
  $('tones').hidden=options.smart||!options.relief
  $('white').checked=options.white;$('opacity').value=options.alpha;$('darkness').value=options.dark
