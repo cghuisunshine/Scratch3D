@@ -4,21 +4,31 @@ function singleArt(name,bytes){
  return {targets:[{name,currentCostume:0,costumes:[{name,md5ext:id,dataFormat:format}]}],assets:{[id]:bytes}}
 }
 function describeArt(item){
+ if(item.train)return '3D preset · Six fixed wheels · Hollow cab'
  return item.surface.sources.join(' + ')+' · '+(item.surface.options.relief?'Tonal relief':'Silhouette')+(model?.simplified?' · fine details simplified':'')
 }
 function syncMode(){
  let art=!!current.surface
  $('artBar').hidden=!current.art
- $('artOpen').hidden=!current.art
  $('usePen').hidden=!current.lines||!art
  $('artInfo').textContent=art?describeArt(current):'Pen paths'
  $('penShape').hidden=art
  $('stroke').parentElement.hidden=art
- $('backing').hidden=!art
+ $('trainSettings').hidden=!current.hasTrain
+ $('trainMode').value=current.train?'solid':'relief'
+ $('trainNote').hidden=!current.train
+ $('artOpen').hidden=!current.art||!!current.train
+ $('height').parentElement.hidden=!!current.train
+ $('backing').hidden=!art||!!current.train
+ $('colorLabel').textContent=current.train?'Body colour':'Preview colour'
  $('slice').hidden=art
  $('slice').style.display=art?'none':''
  if(art)$('plateArt').checked=!!current.plate
  $('two').lastChild.textContent=art?'Artwork':'2D drawing'
+}
+$('trainMode').onchange=()=>{
+ current.train=$('trainMode').value==='solid'
+ select(current)
 }
 async function importItem(f){
  let bytes=new Uint8Array(await f.arrayBuffer()),item={name:f.name.replace(/\.(sb3|svg|png)$/i,'')}
@@ -29,6 +39,12 @@ async function importItem(f){
  try{item.art=artwork(p,bytes)}catch(e){if(!item.lines)throw e}
  }
  if(!item.lines){
+ // Match both V2 assets, so unrelated projects named Thomas keep their own artwork.
+ const parts=trainParts(item.art)
+ if(parts){
+ item.surface=await prepareArt(item.art,parts,artDefaults())
+ return {...item,hasTrain:true,train:true,plate:true}
+ }
  let error
  for(let i=0;i<Math.min(item.art.targets.length,5);i++){
  try{item.surface=await prepareArt(item.art,[newPart(item.art,i)],artDefaults());break}catch(e){error=e}
@@ -177,22 +193,26 @@ on('demoArt',async()=>{
 })
 const thomasButton=document.createElement('button')
 thomasButton.id='thomas'
-thomasButton.innerHTML='<canvas width=180 height=180></canvas><div>Thomas<small>Costume layers</small></div>'
+thomasButton.innerHTML='<canvas width=180 height=180></canvas><div>Thomas<small>3D train</small></div>'
 $('samples').append(thomasButton)
+function trainParts(art){
+ const keys=['f4a919e4ec2434fb836c371e1ee8425b.svg','f5ece0983c8e2eb22652cf3acf5205ac.svg']
+ const indices=keys.map(key=>art.targets.findIndex(t=>t.costumes.some(c=>assetKey(c)===key)))
+ if(indices.includes(-1))return null
+ return indices.map((i,j)=>({...newPart(art,i,j+1),frame:art.targets[i].costumes.findIndex(c=>assetKey(c)===keys[j])}))
+}
 async function thomasExample(){
  const bytes=Uint8Array.from(atob(thomasCostumes),c=>c.charCodeAt(0))
  const art=artwork(read(bytes),bytes)
- const parts=['Thomas V2','Wheels V2'].map((name,i)=>{
- const index=art.targets.findIndex(t=>t.name===name)
- return {...newPart(art,index,i+1),frame:0}
- })
+ const parts=trainParts(art)
+ check(parts,'Thomas V2 and Wheels V2 are missing from the sample.')
  const surface=await prepareArt(art,parts,artDefaults())
- return {id:'thomas',name:'Thomas',color:'#2585cf',art,surface,plate:true}
+ return {id:'thomas',name:'Thomas',hasTrain:true,train:true,color:'#2585cf',art,surface,plate:true}
 }
 const thomasSample=thomasExample()
 thomasButton.onclick=async()=>{
  thomasButton.disabled=true
- try{select({...await thomasSample});showArt()}
+ try{select({...await thomasSample});$('view').scrollIntoView({block:'nearest'})}
  catch(e){notice('error',e.message)}
  finally{thomasButton.disabled=false}
 }

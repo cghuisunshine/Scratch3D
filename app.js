@@ -6,12 +6,13 @@ let names=['Orbit bloom','Star loop','Snow crystal','Square twist','Square orbit
 let demos=names.map((name,id)=>({name,id,lines:trace(read(sample(id)))}))
 function shade(hex,f){return 'rgb('+hex.slice(1).match(/../g).map(a=>Math.round(parseInt(a,16)*f)).join(',')+')'}
 function draw(canvas,m,c,mini=false){
- let W=canvas.clientWidth,H=canvas.clientHeight,D=mini?3:Math.min(2,devicePixelRatio)
+ let W=canvas.clientWidth,H=canvas.clientHeight,D=mini?3:m.train&&is3?2:Math.min(2,devicePixelRatio)
  if(!W||!H)return
  canvas.width=W*D;canvas.height=H*D
  let ctx=canvas.getContext('2d');ctx.scale(D,D);ctx.translate(W/2,H/2)
  let flatView=!mini&&!is3,A=mini?0:flatView?0:angle,T=mini?1.57:flatView?Math.PI/2:tilt,t=Math.sin(T),s=Math.cos(T),r=Math.cos(A),q=Math.sin(A),u=Math.min(W*(mini?.94:.76),H*(mini?.94:1.01))/(Math.max(m.w,m.h)+m.depth*.55)*(mini?1:zoom)
  function apply(z){ctx.transform(r*u,q*t*u,q*u,-r*t*u,0,(m.depth/2-z)*s*u)}
+ if(m.train&&!flatView)return drawTrain(ctx,W,H,D)
  if(!mini){
  ctx.save();apply(0);let step=10
  while(step*u<19)step*=2
@@ -52,7 +53,10 @@ function draw(canvas,m,c,mini=false){
  }
 }
 function paint(){if(model)draw($('view'),model,colour)}
-function resetView(){angle=.19;tilt=.83;zoom=1;paint()}
+function clampTilt(value){
+ return current.train?Math.min(Math.PI/2,Math.max(-Math.PI/2,value)):Math.min(1.57,Math.max(.22,value))
+}
+function resetView(){angle=current.train ? .78 : .19;tilt=current.train ? .31 : .83;zoom=1;paint()}
 function view(v){is3=v;active($('three'),v);active($('two'),!v);$('hint').innerHTML=icon('rotate')+(v?'Drag to rotate · Scroll to zoom':current?.surface?'Costume artwork':'Original Pen paths');resetView()}
 on('three',()=>view(true));on('two',()=>view(false));on('home',resetView)
 function scale(f){zoom=Math.max(.35,Math.min(4,zoom*f));paint()}
@@ -60,9 +64,9 @@ on('plus',()=>scale(1.2));on('minus',()=>scale(1/1.2))
 let canvas=$('view'),drag
 canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,angle,tilt]}
 canvas.onlostpointercapture=()=>drag=null
-canvas.onpointermove=e=>{if(drag&&is3){angle=drag[2]+(e.clientX-drag[0])*.009;tilt=Math.min(1.57,Math.max(.22,drag[3]+(e.clientY-drag[1])*.009));paint()}}
+canvas.onpointermove=e=>{if(drag&&is3){angle=drag[2]+(e.clientX-drag[0])*.009;tilt=clampTilt(drag[3]+(e.clientY-drag[1])*.009);paint()}}
 canvas.onwheel=e=>{e.preventDefault();scale(Math.exp(-e.deltaY*.0015))}
-canvas.onkeydown=e=>{if(e.key.startsWith('Arrow')){e.preventDefault();angle+=e.key==='ArrowLeft'?-.15:e.key==='ArrowRight'?.15:0;tilt=Math.min(1.57,Math.max(.22,tilt+(e.key==='ArrowUp'?.1:e.key==='ArrowDown'?-.1:0)));paint()}}
+canvas.onkeydown=e=>{if(e.key.startsWith('Arrow')){e.preventDefault();angle+=e.key==='ArrowLeft'?-.15:e.key==='ArrowRight'?.15:0;tilt=clampTilt(tilt+(e.key==='ArrowUp'?.1:e.key==='ArrowDown'?-.1:0));paint()}}
 new ResizeObserver(paint).observe(canvas)
 let controls=[['size','Longest side',20,180,1,80],['stroke','Line width',1,8,.2,2.4],['height','Thickness',.6,10,.2,4]]
 for(let [key,label,min,max,step,def] of controls){
@@ -77,6 +81,7 @@ for(let [key,label,min,max,step,def] of controls){
 function choose(c){colour=c;[...$('colors').children].forEach((b,i)=>active(b,palette[i]===c));paint()}
 palette.forEach((c,i)=>{let b=document.createElement('button');b.style.setProperty('--c',c);b.className='swatch';b.title=['Violet','Teal','Orange','Blue','Pink','Graphite'][i];b.onclick=()=>choose(c);$('colors').append(b)})
 function make(item){
+ if(item.train)return makeTrain(+$('size').value)
  if(item.surface)return makeSurface(item.surface,+$('size').value,+$('height').value,item.plate)
  check(item.lines,item.artOnlyError||'Open Costume studio to select artwork.')
  return build(item.lines,...controls.map(([k])=>+$(k).value),$('mode').value,$('stamp').checked?item.name.slice(0,16):'')}
@@ -88,10 +93,12 @@ function update(){
  $('export').disabled=!model||!!(current.surface&&model.issues.some(v=>v.includes('Mesh edges')));$('slice').disabled=!model
 }
 $('stamp').onchange=$('mode').onchange=update
-on('reset',()=>{current.plate=false;$('plateArt').checked=false;$('stamp').checked=false;for(let [k,,,,v] of controls){$(k).value=v;$(k).oninput()}$('mode').value='line';choose(palette[0]);view(true);update()})
+on('reset',()=>{if(!current.train)current.plate=$('plateArt').checked=false;$('stamp').checked=false;for(let [k,,,,v] of controls){$(k).value=v;$(k).oninput()}$('mode').value='line';choose(current.train?palette[3]:palette[0]);view(true);update()})
 function select(item){
- current=item;syncMode();$('sourceName').textContent=item.surface?item.surface.parts.map(p=>item.art.targets[p.i].name+' · '+(p.frame+1)).join(' + '):item.lines?'Pen drawing':'Select a costume';$('title').textContent=item.name;$('tag').textContent=item.id==null?'Scratch':'Sample'
- if(item.id!=null){last=item.id;choose(item.color||palette[last])}
+ model=null;current=item;syncMode();$('sourceName').textContent=item.train?'Thomas V2 · Freestanding train':item.surface?item.surface.parts.map(p=>item.art.targets[p.i].name+' · '+(p.frame+1)).join(' + '):item.lines?'Pen drawing':'Select a costume';$('title').textContent=item.name;$('tag').textContent=item.id==null?'Scratch':'Sample'
+ if(item.id!=null)last=item.id
+ if(item.train)choose(palette[3])
+ else if(item.id!=null)choose(item.color||palette[last])
  ;[...$('samples').children].forEach((el,i)=>active(el,item.id===(el.id||i)))
  ;[...$('queue').children].forEach((el,i)=>active(el,imports[i]===item))
  view(true);update()
@@ -123,14 +130,14 @@ function load(files){
  try{check(f.size<32000000,'Maximum 32 MB per file.');ok.push(await importItem(f))}
  catch(e){failed.push(f.name+' — '+e.message)}
  }
- if(ok.length){imports=ok;$('queue').replaceChildren();for(let item of imports){let b=document.createElement('button');b.textContent=item.name;b.onclick=()=>select(item);$('queue').append(b)}select(ok[0]);if(ok.length===1&&!ok[0].lines)showArt()}
+ if(ok.length){imports=ok;$('queue').replaceChildren();for(let item of imports){let b=document.createElement('button');b.textContent=item.name;b.onclick=()=>select(item);$('queue').append(b)}select(ok[0]);if(ok.length===1&&!ok[0].lines&&!ok[0].train)showArt()}
  notice('error',failed.join('\n')||(!ok.length?'No files imported.':''))})()
 }
 $('file').onchange=e=>{load([...e.target.files]);e.target.value=''}
 document.ondragover=e=>{e.preventDefault();document.body.classList.add('drag')}
 document.ondragleave=()=>document.body.classList.remove('drag')
 document.ondrop=e=>{e.preventDefault();document.body.classList.remove('drag');load([...e.dataTransfer.files])}
-on('help',()=>modal('Teacher guide','<h3>Costumes and images</h3><p>Choose Import project for an .sb3, SVG or PNG. For projects with Pen paths, choose Costume studio to switch to artwork. Select a sprite and costume. Some frames contain only a slice of a model. Add layers to combine artwork, then drag the selected layer to align it. Adjust its height and choose a flat silhouette or relief. Dark areas become taller. The result is a flat-backed model of the selected view. It cannot infer hidden sides, motion or perspective.</p><p>Simple SVG paths are converted directly. Text, images, gradients with complex effects and other elements may be traced from a rendered preview. Small details are simplified. Check the 3D model, add a backing plate for loose parts and slice the STL in Creality Print.</p><h3>Pen projects</h3><ol><li>Open <a href="https://scratch.mit.edu/projects/editor/" target="_blank" rel="noopener">Scratch</a> and add the Pen extension. Try a sample with <b>Get sample .sb3</b> and load it in Scratch.</li><li>Use one drawing sprite and one green-flag script. Start at a known position and direction, put the pen down, then move and turn. For a square, repeat 4 times, moving 100 steps and turning 90°.</li><li>Download the project from the File menu. Import it here and check the 2D paths before viewing the model.</li><li>Choose Raised lines for outlines, Filled silhouette to close interior holes, or Backing plate to connect loose pieces. A plate adds 6 mm to the footprint and 1.2 mm to the thickness.</li><li>Download STL and slice in Creality Print, or review the experimental G-code for a confirmed compatible printer.</li></ol><h3>Supported projects</h3><p>Pen lines, motion, finite repeats, repeat until, conditions, Boolean logic, arithmetic, trigonometry, variables, lists and My Blocks with arguments. Try Square orbit for nested calls and List hexagon for a list-driven loop. Colours and pen sizes are replaced by the settings here. Movement uses unclipped coordinates. Waits, speech and appearance changes are skipped. Empty green-flag scripts and standalone erase scripts are allowed. Use a single drawing script. Parallel drawings, stamps, random choices and interactive events are outside this version. Limit drawings to 3,500 segments. Open Print checks for a model review, test frame and physical measurement report.</p><p>For stacked models set variable <b>Z</b> to 0 first, then change it in millimetres between outlines. Each level extends to the next. Thickness sets the final level. Check stacked models in a full slicer for supports.</p><p>Only use projects you trust. Refresh to clear the class list. <a href="licenses.txt">Software credits</a></p>'))
+on('help',()=>modal('Teacher guide','<h3>Thomas</h3><p>Choose Thomas under Try a sample. Drag to inspect the freestanding train from any side. The solid is modeled by hand from the V2 artwork. Choose Costume relief in Model settings to edit layers in Costume studio. These edits affect the relief only.</p><h3>Costumes and images</h3><p>Choose Import project for an .sb3, SVG or PNG. For projects with Pen paths, choose Costume studio to switch to artwork. Select a sprite and costume. Some frames contain only a slice of a model. Add layers to combine artwork, then drag the selected layer to align it. Adjust its height and choose a flat silhouette or relief. Dark areas become taller. The result is a flat-backed model of the selected view. It cannot infer hidden sides, motion or perspective.</p><p>Simple SVG paths are converted directly. Text, images, gradients with complex effects and other elements may be traced from a rendered preview. Small details are simplified. Check the 3D model, add a backing plate for loose parts and slice the STL in Creality Print.</p><h3>Pen projects</h3><ol><li>Open <a href="https://scratch.mit.edu/projects/editor/" target="_blank" rel="noopener">Scratch</a> and add the Pen extension. Try a sample with <b>Get sample .sb3</b> and load it in Scratch.</li><li>Use one drawing sprite and one green-flag script. Start at a known position and direction, put the pen down, then move and turn. For a square, repeat 4 times, moving 100 steps and turning 90°.</li><li>Download the project from the File menu. Import it here and check the 2D paths before viewing the model.</li><li>Choose Raised lines for outlines, Filled silhouette to close interior holes, or Backing plate to connect loose pieces. A plate adds 6 mm to the footprint and 1.2 mm to the thickness.</li><li>Download STL and slice in Creality Print, or review the experimental G-code for a confirmed compatible printer.</li></ol><h3>Supported projects</h3><p>Pen lines, motion, finite repeats, repeat until, conditions, Boolean logic, arithmetic, trigonometry, variables, lists and My Blocks with arguments. Try Square orbit for nested calls and List hexagon for a list-driven loop. Colours and pen sizes are replaced by the settings here. Movement uses unclipped coordinates. Waits, speech and appearance changes are skipped. Empty green-flag scripts and standalone erase scripts are allowed. Use a single drawing script. Parallel drawings, stamps, random choices and interactive events are outside this version. Limit drawings to 3,500 segments. Open Print checks for a model review, test frame and physical measurement report.</p><p>For stacked models set variable <b>Z</b> to 0 first, then change it in millimetres between outlines. Each level extends to the next. Thickness sets the final level. Check stacked models in a full slicer for supports.</p><p>Only use projects you trust. Refresh to clear the class list. <a href="licenses.txt">Software credits</a></p>'))
 on('slice',()=>{
  try{
  check(!current.surface,'Use your slicer for costume models.');check($('mode').value!=='stack','Export stacked models as STL and check them in Creality Print.')
@@ -161,7 +168,7 @@ on('batch',()=>{
  else{
  if(x+m.w>200){x=0;y+=row+6;row=0}
  if(y+m.h>200)flush()
- let b=C.Clipper.GetBounds(m.layers.flatMap(l=>l.paths))
+ let b=m.train?{left:-m.w*S/2,top:-m.h*S/2}:C.Clipper.GetBounds(m.layers.flatMap(l=>l.paths))
  for(let t of m.tris)tri.push(t.map(([a,d,z])=>[a+x-b.left/S,d+y-b.top/S,z]))
  report.push('Plate '+(pages.length+1)+' · '+item.name+' · lower left ('+x.toFixed(1)+', '+y.toFixed(1)+') mm')
  x+=m.w+6;row=Math.max(row,m.h)

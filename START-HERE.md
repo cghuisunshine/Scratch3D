@@ -4,11 +4,13 @@ Extract the ZIP and open index.html in a modern desktop browser. For GitHub Page
 
 ## Try a train
 
-Under **Try a sample**, choose **Thomas**. Costume studio opens with the standard Thomas V2 body and Wheels V2 aligned on separate layers. Select a layer to change its costume or position. Choose **Build 3D model** to preview the result. The backing plate starts enabled to join loose pieces. Download the STL and check the layer preview in your slicer before printing.
+Choose **Thomas** under **Try a sample** or import the supplied Thomas.sb3. Drag to inspect the freestanding train from all sides, including underneath. Use **Longest side** to scale the entire model. The default length is 80 mm. The six wheels and connecting rods are fixed. **Download STL** exports one solid without preview colours. Check supports under the chassis, roof and buffers in your slicer.
+
+The train is a hand-built preset based on Thomas V2 and Wheels V2. Its width and unseen surfaces are estimates. To make a flat-backed version, choose **Costume relief** under **Thomas model**, then open **Costume studio**. Edits to the layers apply only to the relief.
 
 With Thomas selected, **Get sample .sb3** downloads the original Scratch project. **Try costume studio** still opens the simpler yard locomotive.
 
-If you replace Thomas.sb3, run `python3 build-thomas.py` to refresh the offline costume bundle in thomas.js. Keep both files alongside index.html.
+The page uses thomas.js for the original costume artwork and train-mesh.js for the solid. Keep both alongside index.html. To rebuild the artwork from Thomas.sb3, run `python3 build-thomas.py`. The preset matches the two original V2 costume asset IDs in editor.js. To change the solid, edit build-train.py and run it with manifold3d 4, numpy and trimesh installed.
 
 ## What the model represents
 
