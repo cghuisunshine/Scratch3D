@@ -1,9 +1,8 @@
-// AMC8-compatible vision endpoint. Send a flattened preview only after the
+// User-configured vision endpoint. Send a flattened preview only after the
 // user has reviewed the image and destination. Never evaluate returned code.
-const defaultEndpoint=''
 const endpointKey='penform.aiEndpoint.v1'
-let aiEndpoint=defaultEndpoint
-try{aiEndpoint=localStorage.getItem(endpointKey)||defaultEndpoint}catch{}
+let aiEndpoint=''
+try{aiEndpoint=localStorage.getItem(endpointKey)||''}catch{}
 
 function endpointURL(value){
  let url
@@ -24,6 +23,7 @@ function aiDialog(surface){
  $('aiIntro').hidden=!!surface
  $('aiTitle').textContent=surface?'Smart 3D with AI':'AI settings'
  $('aiSubmit').textContent=surface?'Send & build':'Save settings'
+ $('aiEndpoint').required=!!surface
  $('aiEndpoint').value=aiEndpoint
  $('aiNotes').value=''
  notice('aiError','')
@@ -45,12 +45,16 @@ function aiDialog(surface){
   on('aiCancel',()=>dialog.close())
   on('aiSubmit',()=>{
    try{
-    const endpoint=endpointURL($('aiEndpoint').value)
+    const address=$('aiEndpoint').value.trim()
+    const endpoint=surface||address?endpointURL(address):''
     if(surface){
      result={endpoint,image:$('aiPreview').src.split(',')[1],notes:$('aiNotes').value.trim()}
     }else{
      aiEndpoint=endpoint
-     try{localStorage.setItem(endpointKey,endpoint)}
+     try{
+      if(endpoint)localStorage.setItem(endpointKey,endpoint)
+      else localStorage.removeItem(endpointKey)
+     }
      catch{notice('aiError','Saved for this tab only. Browser storage is unavailable.');return}
     }
     dialog.close()

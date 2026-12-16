@@ -31,6 +31,15 @@ async function test(){
   }))
   await page.goto(pathToFileURL('index.html').href)
   await page.click('#menuToggle')
+  assert.equal(await page.inputValue('#aiEndpoint'),'')
+  await page.click('#aiCancel')
+  await page.click('#thomas')
+  await page.selectOption('#trainMode','ai')
+  await page.click('#aiSubmit')
+  await page.waitForSelector('#aiError')
+  assert.equal(requests.length,0)
+  await page.click('#aiCancel')
+  await page.click('#menuToggle')
   await page.fill('#aiEndpoint','javascript:alert(1)')
   await page.click('#aiSubmit')
   await page.waitForSelector('#aiError')
@@ -134,6 +143,12 @@ async function test(){
    }
   }
   assert.equal(requests.length,5)
+  await page.click('#menuToggle')
+  await page.fill('#aiEndpoint','')
+  await page.click('#aiSubmit')
+  await page.reload()
+  await page.click('#menuToggle')
+  assert.equal(await page.inputValue('#aiEndpoint'),'')
   assert.deepEqual(errors,[])
   console.log('AI settings, request consent, editable parts, cached switching, invalid response and mobile passed.',count,'triangles')
  }finally{await browser.close()}
