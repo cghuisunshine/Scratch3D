@@ -1,6 +1,6 @@
 # PenForm Costume Studio
 
-Extract the ZIP and open index.html in a modern desktop browser. For GitHub Pages, upload the extracted files together in the publishing folder with index.html at its root. No build step is required. Conversion runs in your browser.
+Extract the ZIP and open index.html in a modern desktop browser. For GitHub Pages, upload the extracted files together in the publishing folder with index.html at its root. No build step is required. The default converter runs entirely in your browser. Optional AI reconstruction uses a remote endpoint.
 
 ## Build a model from artwork
 
@@ -9,6 +9,18 @@ Choose **Import project** and open an SB3, SVG or PNG. Pen drawings still open i
 Compare **Artwork** with **3D model**. Drag to rotate. Open **Edit components**, select a part to highlight it in amber, adjust its shape, dimensions, position or rotation, then choose **Apply edits**. Use **Reset part** to restore that estimate. X points right, Y runs into the image, and Z points up. Mirroring repeats the part at the opposite Y offset. Dimensions use a 100-unit drawing. **Longest side** scales the final model in millimetres.
 
 Smart 3D uses local colour and outline analysis. It estimates unseen sides using symmetry, recognises simple shapes and paired wheels, and can approximate a locomotive from its side profile. Complex scenes, fine features, gradients and overlapping objects can produce inaccurate parts. Parts that overlap are combined. Check the warnings for separate surfaces, adjust positions to join loose pieces, and check the STL in a slicer. The mesh budget is 250,000 triangles. Choose **Relief from dark areas** or **Flat silhouette** in Costume studio for flat-backed work.
+
+## Optional Smart 3D with AI
+
+Open **☰ → AI settings** to save an endpoint in this browser. The default is the same service used by the AMC8 practice page. Use a trusted HTTPS endpoint or a local development server. Keep credentials on the server.
+
+Select **Smart 3D with AI** in the Thomas model selector or Costume studio, or choose **Refine with AI** on a generated model. Review the image and URL. Add optional instructions such as “Include two cab windows, mirrored wheels and raised connecting rods.” **Send & build** sends a flattened JPEG and modeling instructions including your notes. The Scratch archive, scripts, audio and original file name stay local. Cancelling after sending stops the browser waiting but cannot recall the image.
+
+AI estimates can omit details or introduce loose parts. Open **Edit components** to correct the result. **Cut opening** removes a volume, for example a window through the cab. Editing, switching between cached versions and exporting the STL run locally. Rebuilding from Costume studio starts a new set of versions.
+
+### Endpoint contract
+
+The endpoint must accept cross-origin JSON POST requests from the page. PenForm uses the AMC8 fields `message`, `image` (base64 JPEG without a data URL prefix), `mime_type` and `filename`. Return a JSON object containing `parts` or a `response` field containing that object or its JSON string. The prompt specifies component coordinates, shapes and colours. The browser validates up to 48 components and constructs a mesh locally. AI builds start at 108 samples along the longest axis, compared with 64 offline, and reduce resolution as needed to fit the 250,000-triangle budget.
 
 ## Try a train
 

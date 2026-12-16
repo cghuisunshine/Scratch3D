@@ -4,7 +4,7 @@ function singleArt(name,bytes){
  return {targets:[{name,currentCostume:0,costumes:[{name,md5ext:id,dataFormat:format}]}],assets:{[id]:bytes}}
 }
 function describeArt(item){
- if(isSmart(item))return 'Smart 3D · '+item.surface.smart.parts.length+' estimated components'
+ if(isSmart(item))return (item.surface.smart.ai?'Smart 3D with AI · ':'Smart 3D · ')+item.surface.smart.parts.length+' estimated components'
  if(item.train)return '3D preset · Six fixed wheels · Hollow cab'
  return item.surface.sources.join(' + ')+' · '+(item.surface.options.relief?'Tonal relief':'Silhouette')+(model?.simplified?' · fine details simplified':'')
 }
@@ -16,7 +16,7 @@ function syncMode(){
  $('penShape').hidden=art
  $('stroke').parentElement.hidden=art
  $('trainSettings').hidden=!current.hasTrain
- $('trainMode').value=current.train?'solid':isSmart(current)?'smart':'relief'
+ $('trainMode').value=current.train?'solid':isSmart(current)?(current.surface.smart.ai?'ai':'smart'):'relief'
  syncSmart()
  $('trainNote').hidden=!current.train
  $('artOpen').hidden=!current.art||!!current.train
@@ -28,21 +28,36 @@ function syncMode(){
  if(art)$('plateArt').checked=!!current.plate
  $('two').lastChild.textContent=art?'Artwork':'2D drawing'
 }
-$('trainMode').onchange=async()=>{
- const item=current,mode=$('trainMode').value
+async function chooseConversion(mode,refresh=false){
+ const item=current
  try{
- if(mode!=='solid'&&(!item.surface||(mode==='smart')!==!!item.surface.smart)){
- const {parts,options}=item.surface||{parts:trainParts(item.art),options:artDefaults()}
- const surface=await prepareArt(item.art,parts,{...options,smart:mode==='smart'})
- const next=mode==='smart'?await reconstruct(surface):surface
- if(current!==item)return
- item.surface=next
+ const previous=item.surface
+ const previousMode=previous?.smart?.ai?'ai':previous?.smart?'smart':'relief'
+ let next=previous
+ if(mode==='solid'){
+ if(!next)next=await prepareArt(item.art,trainParts(item.art),artDefaults())
+ }else if(refresh||!previous||mode!==previousMode){
+ const {parts,options}=previous||{parts:trainParts(item.art),options:artDefaults()}
+ if(!refresh&&item.versions?.[mode])next=item.versions[mode]
+ else if(mode==='ai'&&previous)next=await aiReconstruct(previous)
+ else{
+ const surface=await prepareArt(item.art,parts,{...options,smart:mode!=='relief',ai:mode==='ai'})
+ next=mode==='ai'?await aiReconstruct(surface):mode==='smart'?await reconstruct(surface):surface
  }
- if(!item.surface)item.surface=await prepareArt(item.art,trainParts(item.art),artDefaults())
- item.train=mode==='solid'
+ }
+ if(current!==item)return
+ if(!next){syncMode();return}
+ if(previous&&previous!==next){
+ item.versions??={}
+ item.versions[previousMode]=previous
+ }
+ item.surface=next;item.train=mode==='solid'
  select(item)
- }catch(e){syncMode();notice('warning',e.message)}
+ }catch(e){if(item===current){syncMode();notice('warning',e.message+' Previous model retained.')}}
 }
+$('trainMode').onchange=()=>chooseConversion($('trainMode').value)
+on('aiRefine',()=>chooseConversion('ai',true))
+on('compareMode',()=>chooseConversion(current.surface.smart.ai?'smart':'ai'))
 async function importItem(f){
  let bytes=new Uint8Array(await f.arrayBuffer()),item={name:f.name.replace(/\.(sb3|svg|png)$/i,'')}
  if(/\.(png|svg)$/i.test(f.name))item.art=singleArt(f.name,bytes)
@@ -88,7 +103,7 @@ function showArt(){
  <div class=pair><label>Scale (%)<input id=scalePart type=number min=1 max=1000></label><label>Turn (°)<input id=turnPart type=number min=-360 max=360></label></div>
  <div id=levelBox><label for=levelPart>Layer height</label><select id=levelPart><option value=1>1 · Base</option><option value=2>2 · Middle</option><option value=3>3 · High</option><option value=4>4 · Top</option></select>
  <small>Higher levels sit above lower ones. Layers at the same height merge.</small></div>
- <hr><label for=method>Conversion</label><select id=method><option value=smart>Smart 3D</option><option value=tone>Relief from dark areas</option><option value=sil>Flat silhouette</option></select>
+ <hr><label for=method>Conversion</label><select id=method><option value=smart>Smart 3D</option><option value=ai>Smart 3D with AI</option><option value=tone>Relief from dark areas</option><option value=sil>Flat silhouette</option></select>
  <small id=estimateNote>Build to estimate shapes and depth. Rebuilding from layers replaces component edits.</small>
  <div id=tones><label for=darkness>Detail threshold</label><input id=darkness type=range min=70 max=245></div>
  <label class=check><input type=checkbox id=white>Remove white background</label>
@@ -111,7 +126,9 @@ function showArt(){
  t.costumes.forEach((c,i)=>$('costume').add(new Option((i+1)+' · '+c.name+' ('+c.dataFormat.toUpperCase()+')',i)))
  $('costume').value=p.frame;$('prevFrame').disabled=!p.frame;$('nextFrame').disabled=p.frame>=t.costumes.length-1
  for(let [id,key] of Object.entries(fields))$(id).value=p[key]
- $('method').value=options.smart?'smart':options.relief?'tone':'sil'
+ $('method').value=options.ai?'ai':options.smart?'smart':options.relief?'tone':'sil'
+ $('applyArt').textContent=options.ai?'Review AI request':'Build 3D model'
+ $('estimateNote').textContent=options.ai?'Review the image and endpoint before sending. Estimates can be edited locally.':'Build to estimate shapes and depth. Rebuilding from layers replaces component edits.'
  $('levelBox').hidden=!!options.smart;$('estimateNote').hidden=!options.smart
  $('tones').hidden=options.smart||!options.relief
  $('white').checked=options.white;$('opacity').value=options.alpha;$('darkness').value=options.dark
@@ -156,7 +173,7 @@ function showArt(){
  on('restorePart',()=>{Object.assign(parts[index],{x:0,y:0,scale:100,angle:0});fieldsSync();schedule()})
  on('addPart',()=>{let i=art.targets.findIndex((t,j)=>!t.isStage&&!parts.some(p=>p.i===j));parts.push(newPart(art,i===-1?parts[index].i:i,Math.min(4,parts.length+1)));index=parts.length-1;fieldsSync();schedule()})
  on('deletePart',()=>{parts.splice(index,1);index=Math.max(0,index-1);fieldsSync();schedule()})
- $('method').onchange=()=>{options.smart=$('method').value==='smart';options.relief=$('method').value!=='sil';fieldsSync();schedule()}
+ $('method').onchange=()=>{options.ai=$('method').value==='ai';options.smart=options.ai||$('method').value==='smart';options.relief=$('method').value!=='sil';fieldsSync();schedule()}
  $('white').onchange=()=>{options.white=$('white').checked;schedule()}
  $('opacity').oninput=()=>{options.alpha=+$('opacity').value;schedule()}
  $('darkness').oninput=()=>{options.dark=+$('darkness').value;schedule()}
@@ -171,7 +188,11 @@ function showArt(){
  }
  on('applyArt',async()=>{
  if(!ready)return
- try{item.surface=options.smart?await reconstruct(ready):ready}
+ try{
+ const next=options.ai?await aiReconstruct(ready):options.smart?await reconstruct(ready):ready
+ if(!next||current!==item)return
+ item.versions=null;item.surface=next
+ }
  catch(e){notice('artProblem',e.message);return}
  item.train=false;item.artOnlyError=null
  $('modal').close();select(item)

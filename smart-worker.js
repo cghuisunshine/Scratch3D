@@ -232,8 +232,8 @@ function smartWorker(){
    for(const y of p.pair&&p.y?[p.y,-p.y]:[p.y]){
     const center=[p.x,y,p.z]
     const min=center.map((v,i)=>v-half[i]),max=center.map((v,i)=>v+half[i])
-    for(let i=0;i<3;i++){low[i]=Math.min(min[i],low[i]);high[i]=Math.max(max[i],high[i])}
-    shapes.push({id,min,max,sample:(u,v,w)=>{
+    if(!p.cut)for(let i=0;i<3;i++){low[i]=Math.min(min[i],low[i]);high[i]=Math.max(max[i],high[i])}
+    shapes.push({id,min,max,cut:!!p.cut,sample:(u,v,w)=>{
      const x=u-p.x,z=w-p.z
      return sample(2*(x*c+z*s)/p.width,2*(v-y)/p.depth,2*(z*c-x*s)/p.height)
     }})
@@ -243,13 +243,17 @@ function smartWorker(){
   const [nx,ny,nz]=span.map(v=>Math.ceil(v/step)+5),slab=nx*ny
   const origin=low.map(v=>v-2.37*step)
   const values=new Float32Array(slab*nz).fill(-2),tags=new Uint8Array(values.length)
-  for(const {id,min,max,sample} of shapes){
-   const [x0,y0,z0]=min.map((v,i)=>Math.floor((v-origin[i])/step))
-   const [x1,y1,z1]=max.map((v,i)=>Math.ceil((v-origin[i])/step))
+  // Subtract openings after all positive volumes have been combined.
+  shapes.sort((a,b)=>Number(a.cut)-Number(b.cut))
+  const limits=[nx-1,ny-1,nz-1]
+  for(const {id,min,max,cut,sample} of shapes){
+   const [x0,y0,z0]=min.map((v,i)=>Math.max(0,Math.floor((v-origin[i])/step)))
+   const [x1,y1,z1]=max.map((v,i)=>Math.min(limits[i],Math.ceil((v-origin[i])/step)))
    for(let z=z0;z<=z1;z++)for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
     const i=x+y*nx+z*slab
     let v=sample(origin[0]+x*step,origin[1]+y*step,origin[2]+z*step)
-    if(v>values[i]){values[i]=v;tags[i]=id}
+    if(cut){if(-v<values[i]){values[i]=-v;tags[i]=id}}
+    else if(v>values[i]){values[i]=v;tags[i]=id}
    }
   }
   // Six tetrahedra around the same body diagonal per cell. Sharing interpolated
@@ -346,10 +350,10 @@ function smartWorker(){
  }
  onmessage=({data})=>{
   try{
-   progress('Recognizing components…')
+   progress(data.ai?'Preparing detailed components…':'Recognizing components…')
    const parts=data.parts||analyze(data.layers)
    let mesh
-   for(const res of [64,50,38,28]){
+   for(const res of data.ai?[108,92,76,64,50,38,28]:[64,50,38,28]){
     progress('Building 3D surface…')
     try{mesh=build(parts,res);break}catch(e){if(e.message!=='limit')throw e}
    }

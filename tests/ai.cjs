@@ -1,0 +1,96 @@
+// Browser integration with an intercepted endpoint. No artwork leaves the browser.
+const {chromium}=require('playwright')
+const assert=require('node:assert/strict')
+const {pathToFileURL}=require('node:url')
+const fs=require('node:fs/promises')
+const parts=[
+ {name:'Chassis',kind:'box',width:100,height:8,depth:34,x:0,y:0,z:-12,rgb:[202,49,49]},
+ {name:'Cab',kind:'box',width:25,height:42,depth:31,x:-30,y:0,z:10,rgb:[25,132,210]},
+ {name:'Window',kind:'box',width:12,height:13,depth:42,x:-30,y:0,z:18,rgb:[44,60,88],cut:true},
+ {name:'Boiler',kind:'barrel',width:60,height:26,depth:26,x:10,y:0,z:4,rgb:[25,132,210]},
+ ...[-30,-8,14].map(x=>({name:'Wheel',kind:'wheel',x,y:16,z:-18,pair:true,width:19,depth:7,height:19,rgb:[53,80,222]}))
+]
+async function test(){
+ const browser=await chromium.launch({channel:'chrome'})
+ try{
+  const page=await browser.newPage({viewport:{width:1280,height:880}})
+  const errors=[],requests=[]
+  const url='https://example.test/vision'
+  page.on('pageerror',e=>errors.push(e))
+  page.setDefaultTimeout(30000)
+  await page.route(/^https?:/,async route=>{
+   const req=route.request()
+   requests.push({url:req.url(),data:req.postDataJSON()})
+   const response=requests.length!==2?'\x60\x60\x60json\n'+JSON.stringify({parts})+'\n\x60\x60\x60':'{"parts":[{"kind":"script"}]}'
+   await route.fulfill({json:{ok:true,response},headers:{'Access-Control-Allow-Origin':'*'}})
+  })
+  await page.goto(pathToFileURL('index.html').href)
+  await page.click('#menuToggle')
+  await page.fill('#aiEndpoint','javascript:alert(1)')
+  await page.click('#aiSubmit')
+  await page.waitForSelector('#aiError')
+  await page.fill('#aiEndpoint',url)
+  await page.click('#aiSubmit')
+  await page.reload()
+  await page.click('#thomas')
+  await page.selectOption('#trainMode','ai')
+  await page.waitForSelector('#aiRequest')
+  assert.equal(await page.inputValue('#aiEndpoint'),url)
+  await page.click('#aiCancel')
+  await page.waitForFunction(()=>model.train&&$('trainMode').value==='solid')
+  assert.equal(requests.length,0)
+  await page.selectOption('#trainMode','ai')
+  await page.fill('#aiNotes','Make windows')
+  await page.click('#aiSubmit')
+  await page.waitForFunction(()=>isSmart(current)&&current.surface.smart.ai)
+  assert.equal(requests.length,1)
+  const {data}=requests[0]
+  assert.equal(requests[0].url,url)
+  assert.deepEqual(Object.keys(data).sort(),['filename','image','message','mime_type'])
+  assert.equal(data.mime_type,'image/jpeg')
+  assert.match(data.image,/^\/9j/)
+  assert.match(data.message,/Make windows/)
+  assert.equal(await page.evaluate(()=>current.surface.smart.parts.length),parts.length)
+  const [d]=await Promise.all([page.waitForEvent('download'),page.click('#export')])
+  const stl=await fs.readFile(await d.path()),count=stl.readUInt32LE(80)
+  assert(count>0&&count<=250000)
+  assert.equal(stl.length,count*50+84)
+  if(process.env.PENFORM_CAPTURE){
+   await d.saveAs('/private/tmp/ai-test.stl')
+   await page.screenshot({path:'/private/tmp/ai-result.png'})
+  }
+  await page.selectOption('#trainMode','smart')
+  await page.waitForFunction(()=>isSmart(current)&&!current.surface.smart.ai)
+  await page.selectOption('#trainMode','ai')
+  await page.waitForFunction(()=>current.surface.smart.ai)
+  assert.equal(requests.length,1)
+  await page.click('#aiRefine')
+  await page.click('#aiSubmit')
+  await page.waitForFunction(()=>$('warning').textContent.includes('Previous model retained'))
+  assert.equal(await page.evaluate(()=>model.tris.length),count)
+  await page.click('#artOpen')
+  await page.waitForFunction(()=>$('method').value==='ai')
+  await page.click('#applyArt')
+  await page.click('#aiCancel')
+  await page.click('#close')
+  await page.setViewportSize({width:360,height:780})
+  await page.click('#menuToggle')
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),360)
+  if(process.env.PENFORM_CAPTURE)await page.screenshot({path:'/private/tmp/ai-menu.png'})
+  await page.click('#aiClose')
+  await page.setViewportSize({width:1280,height:880})
+  await page.click('#demoArt')
+  await page.selectOption('#method','ai')
+  await page.click('#applyArt')
+  await page.click('#aiSubmit')
+  await page.waitForFunction(()=>isSmart(current)&&current.surface.smart.ai&&!$('modal').open)
+  await page.click('#compareMode')
+  await page.waitForFunction(()=>isSmart(current)&&!current.surface.smart.ai)
+  await page.click('#compareMode')
+  await page.waitForFunction(()=>current.surface.smart.ai)
+  assert.equal(requests.length,3)
+  assert.deepEqual(errors,[])
+  console.log('AI settings, request consent, editable parts, cached switching, invalid response and mobile passed.',count,'triangles')
+ }finally{await browser.close()}
+}
+test().catch(e=>{console.error(e);process.exitCode=1})

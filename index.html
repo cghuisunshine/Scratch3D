@@ -13,8 +13,21 @@
 #building{width:min(92%,380px)}#building progress{width:100%;accent-color:var(--p)}
 .grid:has(#partEditor[open]) .stage{align-self:start;position:sticky;top:8px}
 @media(max-width:720px){.grid:has(#partEditor[open]) .stage{position:static}}
+#menuToggle{margin-left:0;padding:10px;flex:none}
+#menuToggle svg{display:block;width:20px;height:20px}
+#aiDialog{width:min(94%,510px)}
+#aiDialog input,#aiDialog textarea{display:block;width:100%;font:inherit;color:inherit;padding:11px;border:1px solid var(--line);border-radius:9px;box-sizing:border-box}
+#aiDialog textarea{resize:vertical}
+#aiDialog small{display:block;overflow-wrap:anywhere;margin:8px 0}
+#aiDialog img{display:block;width:100%;height:150px;object-fit:contain;border:1px solid var(--line);border-radius:12px;background:white}
+#aiDialog .actions{margin-top:18px}
+#aiDialog .actions button{white-space:normal}
+#aiDialog h2{margin:0}
+#aiDialog .link{font-size:14px}
+#compareMode{margin-top:6px}#aiRefine{color:var(--p);margin-top:12px}
+@media(max-width:450px){nav #help,nav #lab{font-size:0;gap:0;padding:10px}nav #help svg,nav #lab svg{display:block;width:20px;height:20px}}
 </style>
-<header><nav><svg viewBox="0 0 40 40" class=brand><rect width="40" height="40" rx="12" fill="#6243dc"/><path fill="#fff" d="M6 15 20 7l14 8-14 8z"/><path fill="none" stroke="white" stroke-width="2.6" stroke-linejoin="round" d="m7 21 13 7 13-7M7 26l13 7 13-7"/></svg><strong>PenForm</strong><span class=row><i data-i=lock></i> Files stay on this device</span><button id=lab><i data-i=printer></i>Print checks</button><button id=help><i data-i=book></i>Teacher guide</button></nav></header>
+<header><nav><svg viewBox="0 0 40 40" class=brand><rect width="40" height="40" rx="12" fill="#6243dc"/><path fill="#fff" d="M6 15 20 7l14 8-14 8z"/><path fill="none" stroke="white" stroke-width="2.6" stroke-linejoin="round" d="m7 21 13 7 13-7M7 26l13 7 13-7"/></svg><strong>PenForm</strong><span class=row><i data-i=lock></i> Offline by default</span><button id=lab aria-label="Print checks" title="Print checks"><i data-i=printer></i>Print checks</button><button id=help aria-label="Teacher guide" title="Teacher guide"><i data-i=book></i>Teacher guide</button><button id=menuToggle title="AI settings" aria-label="Menu · AI settings" aria-haspopup="dialog" aria-controls="aiDialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button></nav></header>
 <main><div class="split intro"><div><h1>Scratch to 3D</h1><p>Turn Scratch drawings and sprite costumes into printable models.</p></div><div class="row actions"><button id=demoArt>Try costume studio</button><button class=primary id=upload><i data-i=upload></i>Import project</button></div></div>
 <div id=queue></div><div id=error class=notice role=alert hidden></div>
 <div id=artBar hidden><div><b id=sourceName></b><small id=artInfo></small></div><div class=row><button id=usePen>Use Pen</button><button id=artOpen>Costume studio</button></div></div><div class=grid><section class="card stage"><div class=scene><canvas id=view aria-label="Model preview. Drag to rotate or use the arrow keys." tabindex=0></canvas>
@@ -22,14 +35,15 @@
 <div class=zoom><button id=plus aria-label="Zoom in"><i data-i=plus></i></button><button id=minus aria-label="Zoom out"><i data-i=minus></i></button><button id=home aria-label="Reset view"><i data-i=fit></i></button></div><div class=hint id=hint><i data-i=rotate></i>Drag to rotate · Scroll to zoom</div></div>
 <div class="split foot"><div class=row><b id=title></b><span class=pill id=tag>Sample</span></div><small id=dims></small></div></section>
 <aside class=card><div class=split><h2>Model settings</h2><button class=link id=reset>Reset</button></div>
-<div id=trainSettings hidden><label for=trainMode>Thomas model</label><select id=trainMode><option value=solid>Freestanding train</option><option value=smart>Smart 3D</option><option value=relief>Costume relief</option></select><small id=trainNote>Modeled from the side view with estimated depth. STL exports a single solid without colour.</small></div>
+<div id=trainSettings hidden><label for=trainMode>Thomas model</label><select id=trainMode><option value=solid>Freestanding train</option><option value=smart>Smart 3D</option><option value=ai>Smart 3D with AI</option><option value=relief>Costume relief</option></select><small id=trainNote>Modeled from the side view with estimated depth. STL exports a single solid without colour.</small></div>
 <div id=smartPanel hidden>
 <small>Smart 3D estimates depth from your artwork. Colours appear in the preview only.</small>
-<details id=partEditor><summary id=componentCount>Edit components</summary>
+<button class=full id=aiRefine>Refine with AI</button><button id=compareMode class="link full" hidden></button><details id=partEditor><summary id=componentCount>Edit components</summary>
 <label for=component>Highlighted component</label><select id=component></select>
 <label for=geometry>Shape</label><select id=geometry></select>
 <small>Dimensions use a 100-unit drawing. Longest side scales the finished model.</small>
 <div id=partFields></div>
+<label class=check id=cutControl hidden><input id=cut type=checkbox> Cut opening</label>
 <label class=check><input id=mirror type=checkbox> Mirror across the centre (±Y)</label>
 <small>Use a nonzero Y offset to create a pair.</small>
 <div class=split><button class=primary id=applyComponent>Apply edits</button><button class=link id=resetComponent>Reset part</button></div>
@@ -39,6 +53,23 @@
 <div id=warning class=notice hidden></div><hr><button id=export class="primary full"><i data-i=download></i>Download STL</button><button id=slice class=full><i data-i=printer></i>Prepare G-code</button></aside></div>
 <div class="split examples"><h2>Try a sample</h2><button class=link id=source><i data-i=download></i>Get sample .sb3</button></div><div class=samples id=samples></div>
 <footer class=split><span>Drop .sb3, .svg or .png files anywhere to import.</span><button class=link id=batch>Class exports</button></footer></main>
+<dialog id=aiDialog aria-labelledby=aiTitle>
+<div class=split><h2 id=aiTitle>AI settings</h2><button id=aiClose aria-label="Close AI settings"><i data-i=x></i></button></div>
+<div id=aiRequest hidden>
+<p>Send this image and modeling instructions to the endpoint below. The original project stays on your device.</p>
+<img id=aiPreview alt="Artwork to send">
+<label for=aiNotes>Details to emphasize (optional)</label>
+<textarea id=aiNotes rows=2 maxlength=600 placeholder="For example, add cab windows, wheel hubs and connecting rods."></textarea>
+</div>
+<p id=aiIntro>Choose Smart 3D with AI in Costume studio or the Thomas model selector. You can review the image before each request.</p>
+<label for=aiEndpoint>AI endpoint</label>
+<input type=url id=aiEndpoint required autocomplete=off spellcheck=false placeholder="Enter an HTTPS URL">
+<small>Uses the AMC8 image and message format. Use a trusted service. Keep API keys out of the URL.</small>
+<button class=link id=aiDefault>Use AMC8 endpoint</button>
+<small id=aiStorage></small>
+<div class=notice role=alert id=aiError hidden></div>
+<div class="split actions"><button id=aiCancel>Cancel</button><button id=aiSubmit class=primary>Save settings</button></div>
+</dialog>
 <dialog id=building aria-labelledby=buildStatus><h2 id=buildStatus role=status>Building model…</h2><progress></progress><button id=stopBuild class=full>Cancel build</button></dialog>
 <dialog id=modal><div class=split><h2 id=heading></h2><button aria-label=Close id=close><i data-i=x></i></button></div><div id=content></div><input type=file id=file accept=".sb3,.svg,.png" multiple hidden></dialog>
-<script src=lib.js></script><script src=letter.js></script><script src=core.js></script><script src=slice.js></script><script src=drawing.js></script><script src=art.js></script><script src=train-mesh.js></script><script src=train.js></script><script src=app.js></script><script src=thomas.js></script><script src=smart-worker.js></script><script src=smart.js></script><script src=editor.js></script><script src=lab.js></script></html>
+<script src=lib.js></script><script src=letter.js></script><script src=core.js></script><script src=slice.js></script><script src=drawing.js></script><script src=art.js></script><script src=train-mesh.js></script><script src=train.js></script><script src=app.js></script><script src=thomas.js></script><script src=smart-worker.js></script><script src=smart.js></script><script src=ai.js></script><script src=editor.js></script><script src=lab.js></script></html>

@@ -72,7 +72,12 @@ function syncSmart(){
  $('colorLabel').hidden=$('colors').hidden=enabled
  $('partEditor').open=false
  if(!enabled)return
- const {parts}=current.surface.smart
+ const {parts,ai}=current.surface.smart
+ $('geometry').querySelector('[value=profile]').disabled=!!ai
+ $('cutControl').hidden=!ai
+ $('compareMode').hidden=current.hasTrain||(!ai&&!current.versions?.ai)
+ $('compareMode').textContent=ai?'View offline Smart 3D':'View previous AI model'
+ $('aiRefine').textContent=ai?'Generate again with AI':'Refine with AI'
  $('component').replaceChildren(...parts.map((p,i)=>new Option((i+1)+' · '+p.name+' / '+shapeNames[p.kind],i)))
  $('componentCount').textContent='Edit components ('+parts.length+')'
  fillComponent()
@@ -81,6 +86,7 @@ function fillComponent(){
  const p=current.surface.smart.parts[+$('component').value]
  $('geometry').value=p.kind
  $('mirror').checked=p.pair
+ $('cut').checked=!!p.cut
  for(const key of Object.keys(smartFields))$('part-'+key).value=p[key]
  paint()
 }
@@ -89,7 +95,7 @@ $('component').onchange=fillComponent
 async function editComponent(reset){
  const item=current,old=item.surface.smart,id=+$('component').value
  const parts=old.parts.slice(),p={...parts[id]}
- p.kind=$('geometry').value;p.pair=$('mirror').checked
+ p.kind=$('geometry').value;p.pair=$('mirror').checked;p.cut=!!old.ai&&$('cut').checked
  for(const key of Object.keys(smartFields)){
   const field=$('part-'+key)
   if(!reset&&!field.reportValidity())return
@@ -97,7 +103,9 @@ async function editComponent(reset){
  }
  parts[id]=reset?{...old.defaults[id]}:p
  try{
-  const smart=await runSmart({parts})
+  check(parts.some(p=>!p.cut),'Keep at least one solid component.')
+ const smart=await runSmart({parts,ai:old.ai})
+ smart.ai=old.ai
   smart.defaults=old.defaults
   item.surface={...item.surface,smart}
   if(item!==current)return
