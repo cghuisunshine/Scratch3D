@@ -1,0 +1,178 @@
+const artDefaults=()=>({alpha:100,dark:155,white:false,relief:true})
+function singleArt(name,bytes){
+ let format=name.toLowerCase().endsWith('.png')?'png':'svg',id='single.'+format
+ return {targets:[{name,currentCostume:0,costumes:[{name,md5ext:id,dataFormat:format}]}],assets:{[id]:bytes}}
+}
+function describeArt(item){
+ return item.surface.sources.join(' + ')+' · '+(item.surface.options.relief?'Tonal relief':'Silhouette')+(model?.simplified?' · fine details simplified':'')
+}
+function syncMode(){
+ let art=!!current.surface
+ $('artBar').hidden=!current.art
+ $('artOpen').hidden=!current.art
+ $('usePen').hidden=!current.lines||!art
+ $('artInfo').textContent=art?describeArt(current):'Pen paths'
+ $('penShape').hidden=art
+ $('stroke').parentElement.hidden=art
+ $('backing').hidden=!art
+ $('slice').hidden=art
+ $('slice').style.display=art?'none':''
+ if(art)$('plateArt').checked=!!current.plate
+ $('two').lastChild.textContent=art?'Artwork':'2D drawing'
+}
+async function importItem(f){
+ let bytes=new Uint8Array(await f.arrayBuffer()),item={name:f.name.replace(/\.(sb3|svg|png)$/i,'')}
+ if(/\.(png|svg)$/i.test(f.name))item.art=singleArt(f.name,bytes)
+ else{
+ let p=read(bytes)
+ try{item.lines=trace(p)}catch(e){item.penError=e.message}
+ try{item.art=artwork(p,bytes)}catch(e){if(!item.lines)throw e}
+ }
+ if(!item.lines){
+ let error
+ for(let i=0;i<Math.min(item.art.targets.length,5);i++){
+ try{item.surface=await prepareArt(item.art,[newPart(item.art,i)],artDefaults());break}catch(e){error=e}
+ }
+ if(!item.surface){
+ item.artOnlyError=error?.message||'Pick a different costume.'
+ }
+ }
+ return item
+}
+function showArt(){
+ let item=current,art=item.art
+ if(!art)return
+ let prior=item.surface||item.lastArt
+ let parts=prior?prior.parts.map(p=>({...p})):[newPart(art)],options={...(prior?.options||artDefaults())}
+ let index=0,revision=0,ready=null,timer
+ $('modal').classList.add('editor')
+ $('modal').addEventListener('close',()=>{clearTimeout(timer);revision++;$('modal').classList.remove('editor')},{once:true})
+ modal('Costume studio',`
+ <p>This uses saved artwork and skips animation and scripts. Choose a costume or combine sprites. Drag the selected layer to position it.</p>
+ <div class="studio">
+ <div><div class="artboard"><canvas id=board width=720 height=480 aria-label="Costume arrangement"></canvas></div>
+ <div class="split readout"><small id=sourceType role=status></small><button class=link id=restorePart>Reset position</button></div>
+ <div id=artProblem class=notice hidden></div>
+ <div class=layers id=layerList></div>
+ <div class=split><button id=addPart>+ Add layer</button><button id=deletePart class=link>Remove selected</button></div></div>
+ <div class=fields>
+ <label for=sprite>Sprite</label><select id=sprite></select>
+ <label for=costume>Costume</label><div class=row><button id=prevFrame aria-label="Previous costume">‹</button><select id=costume></select><button id=nextFrame aria-label="Next costume">›</button></div>
+ <div class=pair><label>X offset<input type=number id=posx min=-2000 max=2000></label><label>Y offset<input type=number id=posy min=-2000 max=2000></label></div>
+ <div class=pair><label>Scale (%)<input id=scalePart type=number min=1 max=1000></label><label>Turn (°)<input id=turnPart type=number min=-360 max=360></label></div>
+ <label for=levelPart>Layer height</label><select id=levelPart><option value=1>1 · Base</option><option value=2>2 · Middle</option><option value=3>3 · High</option><option value=4>4 · Top</option></select>
+ <small>Higher levels sit above lower ones. Layers at the same height merge.</small>
+ <hr><label for=method>Surface</label><select id=method><option value=tone>Relief from dark areas</option><option value=sil>Flat silhouette</option></select>
+ <div id=tones><label for=darkness>Detail threshold</label><input id=darkness type=range min=70 max=245></div>
+ <label class=check><input type=checkbox id=white>Remove white background</label>
+ <div id=opacityBox><label for=opacity>Opacity threshold</label><input id=opacity type=range min=1 max=254></div>
+ <button class="primary full" id=applyArt disabled>Build 3D model</button></div></div>`)
+ let board=$('board'),ctx=board.getContext('2d'),ratio=1,dragging
+ let fields={posx:'x',posy:'y',scalePart:'scale',turnPart:'angle',levelPart:'level'}
+ art.targets.forEach((t,i)=>$('sprite').add(new Option((t.isStage?'Backdrop · ':'')+t.name,i)))
+ function buttons(){
+ $('layerList').replaceChildren()
+ parts.forEach((p,i)=>{
+ let b=document.createElement('button');b.textContent=(i+1)+' · '+art.targets[p.i].name+' / '+(p.frame+1)
+ active(b,i===index);b.onclick=()=>{index=i;fieldsSync();paintBoard()};$('layerList').append(b)
+ })
+ $('deletePart').disabled=parts.length===1;$('addPart').disabled=parts.length>=8
+ }
+ function fieldsSync(){
+ let p=parts[index],t=art.targets[p.i]
+ $('sprite').value=p.i;$('costume').replaceChildren()
+ t.costumes.forEach((c,i)=>$('costume').add(new Option((i+1)+' · '+c.name+' ('+c.dataFormat.toUpperCase()+')',i)))
+ $('costume').value=p.frame;$('prevFrame').disabled=!p.frame;$('nextFrame').disabled=p.frame>=t.costumes.length-1
+ for(let [id,key] of Object.entries(fields))$(id).value=p[key]
+ $('method').value=options.relief?'tone':'sil';$('tones').hidden=!options.relief
+ $('white').checked=options.white;$('opacity').value=options.alpha;$('darkness').value=options.dark
+ buttons()
+ }
+ function paintBoard(dx=0,dy=0){
+ ctx.clearRect(0,0,720,480)
+ if(!ready)return
+ let img=ready.preview
+ ratio=Math.min(660/img.width,420/img.height)
+ let left=(720-img.width*ratio)/2,top=(480-img.height*ratio)/2
+ ctx.drawImage(img,left,top,img.width*ratio,img.height*ratio)
+ let place=ready.placements[index]
+ if(!place)return
+ let {mat:[a,b,c,d,x,y],w,h}=place
+ ctx.save();ctx.translate(left+dx,top+dy);ctx.scale(ratio,ratio);ctx.strokeStyle='#6243dc';ctx.lineWidth=2/ratio;ctx.setLineDash([7/ratio,6/ratio])
+ ctx.beginPath();for(let [u,v] of [[0,0],[w,0],[w,h],[0,h]])ctx.lineTo(a*u+c*v+x,b*u+d*v+y)
+ ctx.closePath();ctx.stroke();ctx.restore()
+ }
+ function schedule(){
+ let v=++revision;clearTimeout(timer);ready=null
+ $('applyArt').disabled=true;notice('artProblem','');$('sourceType').textContent='Reading artwork…'
+ timer=setTimeout(async()=>{
+ try{
+ let next=await prepareArt(art,parts.map(p=>({...p})),{...options})
+ if(v!==revision)return
+ ready=next;paintBoard()
+ $('sourceType').textContent=next.sources.join(' + ');$('opacityBox').hidden=!next.sources.some(a=>a.includes('traced'))&&!options.relief
+ $('applyArt').disabled=false
+ }catch(e){if(v===revision){paintBoard();notice('artProblem',e.message);$('sourceType').textContent='Choose another frame'}}
+ },75)
+ }
+ $('sprite').onchange=()=>{parts[index]=newPart(art,+$('sprite').value,parts[index].level);fieldsSync();schedule()}
+ function changeFrame(i){parts[index].frame=i;fieldsSync();schedule()}
+ $('costume').onchange=()=>changeFrame(+$('costume').value)
+ on('prevFrame',()=>changeFrame(parts[index].frame-1));on('nextFrame',()=>changeFrame(parts[index].frame+1))
+ for(let [id,key] of Object.entries(fields))$(id).onchange=()=>{
+ let v=+$(id).value
+ if(id!=='levelPart')v=Math.max(+$(id).min,Math.min(+$(id).max,v))
+ parts[index][key]=v;$(id).value=v;schedule()
+ }
+ on('restorePart',()=>{Object.assign(parts[index],{x:0,y:0,scale:100,angle:0});fieldsSync();schedule()})
+ on('addPart',()=>{let i=art.targets.findIndex((t,j)=>!t.isStage&&!parts.some(p=>p.i===j));parts.push(newPart(art,i===-1?parts[index].i:i,Math.min(4,parts.length+1)));index=parts.length-1;fieldsSync();schedule()})
+ on('deletePart',()=>{parts.splice(index,1);index=Math.max(0,index-1);fieldsSync();schedule()})
+ $('method').onchange=()=>{options.relief=$('method').value==='tone';fieldsSync();schedule()}
+ $('white').onchange=()=>{options.white=$('white').checked;schedule()}
+ $('opacity').oninput=()=>{options.alpha=+$('opacity').value;schedule()}
+ $('darkness').oninput=()=>{options.dark=+$('darkness').value;schedule()}
+ board.onpointerdown=e=>{if(!ready)return;board.setPointerCapture(e.pointerId);dragging=[e.clientX,e.clientY]}
+ board.onpointermove=e=>{if(!dragging||!ready)return;let k=720/board.clientWidth;paintBoard((e.clientX-dragging[0])*k,(e.clientY-dragging[1])*k)}
+ board.onpointercancel=()=>{dragging=null;paintBoard()}
+ board.onpointerup=e=>{
+ if(!dragging||!ready)return
+ let k=720/board.clientWidth/ratio/ready.scale,p=parts[index]
+ p.x=Math.round((p.x+(e.clientX-dragging[0])*k)*10)/10;p.y=Math.round((p.y-(e.clientY-dragging[1])*k)*10)/10
+ dragging=null;fieldsSync();schedule()
+ }
+ on('applyArt',()=>{
+ if(!ready)return
+ item.surface=ready;item.artOnlyError=null
+ $('modal').close();select(item)
+ })
+ fieldsSync();schedule()
+}
+on('artOpen',showArt)
+on('usePen',()=>{current.lastArt=current.surface;current.surface=null;select(current)})
+$('plateArt').onchange=()=>{current.plate=$('plateArt').checked;update()}
+function artExample(){
+ let art={targets:[],assets:{}}
+ function shape(name,drawings){
+ let costumes=drawings.map(([label,d],i)=>{
+ let key=name+i+'.svg'
+ art.assets[key]=strToU8('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="180" viewBox="0 0 300 180">'+d+'</svg>')
+ return {name:label,dataFormat:'svg',md5ext:key,rotationCenterX:150,rotationCenterY:90}
+ })
+ art.targets.push({name,costumes,currentCostume:0})
+ }
+ const shell='<path fill="#ef975b" d="M23 125V84Q23 69 40 69H130V29H239L265 74V125Z"/><path fill="#342e5b" d="M12 119H276V135H12ZM121 22H240V33H121ZM56 70V49H46V36H90V49H80V70Z"/>'
+ const glass='<path fill="#264660" d="M143 43H181V76H143ZM192 43H233L250 76H192Z"/>'
+ shape('Cab',[['Twin windows',shell+glass],['Wide window',shell+'<path fill="#264660" d="M143 43H233L250 76H143Z"/>']])
+ const wheel=(x,y,r,c)=>'<path fill="'+c+'" d="M'+(x-r)+' '+y+'a'+r+' '+r+' 0 1 0 '+(2*r)+' 0a'+r+' '+r+' 0 1 0 '+(-2*r)+' 0"/>'
+ shape('Wheels',[['Three axles',[55,120,218].map(x=>wheel(x,134,24,'#3b315c')+wheel(x,134,14,'#ffdf90')).join('')],['Two axles',[64,218].map(x=>wheel(x,134,28,'#273245')+wheel(x,134,15,'#ffdf90')).join('')]])
+ shape('Trim',[['Stripes','<path fill="#a6383d" d="M23 87H265V97H23ZM23 102H265V110H23Z"/>']])
+ return art
+}
+on('demoArt',async()=>{
+ let art=artExample(),item={name:'Yard locomotive',art}
+ try{
+ item.surface=await prepareArt(art,[newPart(art),newPart(art,1,2)],artDefaults())
+ select(item);showArt()
+ }catch(e){notice('error',e.message)}
+})
+select(demos[0])

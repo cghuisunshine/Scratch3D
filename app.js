@@ -21,6 +21,10 @@ function draw(canvas,m,c,mini=false){
  for(let j=-n;j<=n;j++){ctx.moveTo(-n*step,j*step);ctx.lineTo(n*step,j*step);ctx.moveTo(j*step,-n*step);ctx.lineTo(j*step,n*step)}
  ctx.lineWidth=.8/u;ctx.strokeStyle='#dcdbe9';ctx.stroke();ctx.restore()
  }
+ if(flatView&&current.surface){
+ let im=current.surface.preview,k=Math.min(W*.86/im.width,H*.76/im.height)*zoom
+ ctx.drawImage(im,-im.width*k/2,-im.height*k/2,im.width*k,im.height*k);return
+ }
  if(flatView){
  let l=current.lines,xs=l.flatMap(e=>[e[0],e[2]]),ys=l.flatMap(e=>[e[1],e[3]]),x=(Math.max(...xs)+Math.min(...xs))/2,y=(Math.max(...ys)+Math.min(...ys))/2
  let k=Math.min(W*.72,H*.72)*zoom/Math.max(Math.max(...xs)-x,Math.max(...ys)-y)/2
@@ -49,7 +53,7 @@ function draw(canvas,m,c,mini=false){
 }
 function paint(){if(model)draw($('view'),model,colour)}
 function resetView(){angle=.19;tilt=.83;zoom=1;paint()}
-function view(v){is3=v;active($('three'),v);active($('two'),!v);$('hint').innerHTML=icon('rotate')+(v?'Drag to rotate · Scroll to zoom':'Original Pen paths');resetView()}
+function view(v){is3=v;active($('three'),v);active($('two'),!v);$('hint').innerHTML=icon('rotate')+(v?'Drag to rotate · Scroll to zoom':current?.surface?'Costume artwork':'Original Pen paths');resetView()}
 on('three',()=>view(true));on('two',()=>view(false));on('home',resetView)
 function scale(f){zoom=Math.max(.35,Math.min(4,zoom*f));paint()}
 on('plus',()=>scale(1.2));on('minus',()=>scale(1/1.2))
@@ -72,18 +76,21 @@ for(let [key,label,min,max,step,def] of controls){
 }
 function choose(c){colour=c;[...$('colors').children].forEach((b,i)=>active(b,palette[i]===c));paint()}
 palette.forEach((c,i)=>{let b=document.createElement('button');b.style.setProperty('--c',c);b.className='swatch';b.title=['Violet','Teal','Orange','Blue','Pink','Graphite'][i];b.onclick=()=>choose(c);$('colors').append(b)})
-function make(item){return build(item.lines,...controls.map(([k])=>+$(k).value),$('mode').value,$('stamp').checked?item.name.slice(0,16):'')}
+function make(item){
+ if(item.surface)return makeSurface(item.surface,+$('size').value,+$('height').value,item.plate)
+ check(item.lines,item.artOnlyError||'Open Costume studio to select artwork.')
+ return build(item.lines,...controls.map(([k])=>+$(k).value),$('mode').value,$('stamp').checked?item.name.slice(0,16):'')}
 function notice(id,s){$(id).hidden=!s;$(id).textContent=s}
 function update(){
- $('engrave').hidden=$('mode').value!=='plate' 
- try{model=make(current);$('dims').textContent=[model.w,model.h,model.depth].map(n=>+n.toFixed(1)).join(' × ')+' mm';notice('warning',model.issues.join(' '));paint()}
+ $('engrave').hidden=!!current.surface||$('mode').value!=='plate' 
+ try{model=make(current);$('dims').textContent=[model.w,model.h,model.depth].map(n=>+n.toFixed(1)).join(' × ')+' mm';notice('warning',model.issues.join(' ').replace('Choose Backing plate','Add a backing plate'));if(current.surface)$('artInfo').textContent=describeArt(current);paint()}
  catch(e){model=null;canvas.width=canvas.width;$('dims').textContent='';notice('warning',e.message)}
- $('export').disabled=!model;$('slice').disabled=!model
+ $('export').disabled=!model||!!(current.surface&&model.issues.some(v=>v.includes('Mesh edges')));$('slice').disabled=!model
 }
 $('stamp').onchange=$('mode').onchange=update
-on('reset',()=>{$('stamp').checked=false;for(let [k,,,,v] of controls){$(k).value=v;$(k).oninput()}$('mode').value='line';choose(palette[0]);view(true);update()})
+on('reset',()=>{current.plate=false;$('plateArt').checked=false;$('stamp').checked=false;for(let [k,,,,v] of controls){$(k).value=v;$(k).oninput()}$('mode').value='line';choose(palette[0]);view(true);update()})
 function select(item){
- current=item;$('title').textContent=item.name;$('tag').textContent=item.id==null?'Scratch':'Sample'
+ current=item;syncMode();$('sourceName').textContent=item.surface?item.surface.parts.map(p=>item.art.targets[p.i].name+' · '+(p.frame+1)).join(' + '):item.lines?'Pen drawing':'Select a costume';$('title').textContent=item.name;$('tag').textContent=item.id==null?'Scratch':'Sample'
  if(item.id!=null){last=item.id;choose(palette[last])}
  ;[...$('samples').children].forEach((el,i)=>active(el,item.id===i))
  ;[...$('queue').children].forEach((el,i)=>active(el,imports[i]===item))
@@ -99,28 +106,28 @@ on('export',()=>save(current.name+'.stl',stl(model)))
 function modal(title,html){$('heading').textContent=title;$('content').innerHTML=html;$('modal').showModal()}
 on('close',()=>$('modal').close())
 $('modal').addEventListener('keydown',e=>{if(e.target.classList.contains('drop')&&e.key==='Enter')$('file').click()})
-on('upload',()=>modal('Import Scratch projects','<p>In Scratch, use <b>File › Save to your computer</b>. Choose one or more Pen projects below.</p><label for=file class=drop tabindex=0>'+icon('upload')+'Choose .sb3 files<br><small>or drop files here · up to 30 projects</small></label><p>Files are processed in this tab. A new import replaces the current class list.</p>'))
+on('upload',()=>modal('Import Scratch projects','<p>In Scratch, use <b>File › Save to your computer</b>. Pen drawings convert automatically. For games and animations, choose a sprite costume. You can also open a single SVG or PNG.</p><label for=file class=drop tabindex=0>'+icon('upload')+'Choose .sb3, .svg or .png files<br><small>or drop files here · up to 30 projects</small></label><p>Files are processed in this tab. A new import replaces the current class list.</p>'))
 function load(files){
  $('modal').close()
  if(!files.length)return
+ if(files.reduce((n,f)=>n+f.size,0)>96000000)return notice('error','Choose files totalling less than 96 MB.')
  if(files.length>30)return notice('error','Choose up to 30 files at once.')
  let failed=[],ok=[];notice('error','Reading projects…')
  ;(async()=>{for(let f of files){
- try{check(f.size<32000000,'Maximum 32 MB per file.');let lines=trace(read(new Uint8Array(await f.arrayBuffer())));ok.push({name:f.name.replace(/\.sb3$/i,''),lines})}
+ try{check(f.size<32000000,'Maximum 32 MB per file.');ok.push(await importItem(f))}
  catch(e){failed.push(f.name+' — '+e.message)}
  }
- if(ok.length){imports=ok;$('queue').replaceChildren();for(let item of imports){let b=document.createElement('button');b.textContent=item.name;b.onclick=()=>select(item);$('queue').append(b)}select(ok[0])}
+ if(ok.length){imports=ok;$('queue').replaceChildren();for(let item of imports){let b=document.createElement('button');b.textContent=item.name;b.onclick=()=>select(item);$('queue').append(b)}select(ok[0]);if(ok.length===1&&!ok[0].lines)showArt()}
  notice('error',failed.join('\n')||(!ok.length?'No files imported.':''))})()
 }
 $('file').onchange=e=>{load([...e.target.files]);e.target.value=''}
 document.ondragover=e=>{e.preventDefault();document.body.classList.add('drag')}
 document.ondragleave=()=>document.body.classList.remove('drag')
 document.ondrop=e=>{e.preventDefault();document.body.classList.remove('drag');load([...e.dataTransfer.files])}
-on('help',()=>modal('Teacher guide','<ol><li>Open <a href="https://scratch.mit.edu/projects/editor/" target="_blank" rel="noopener">Scratch</a> and add the Pen extension. Try a sample with <b>Get sample .sb3</b> and load it in Scratch.</li><li>Use one drawing sprite and one green-flag script. Start at a known position and direction, put the pen down, then move and turn. For a square, repeat 4 times, moving 100 steps and turning 90°.</li><li>Download the project from the File menu. Import it here and check the 2D paths before viewing the model.</li><li>Choose Raised lines for outlines, Filled silhouette to close interior holes, or Backing plate to connect loose pieces. A plate adds 6 mm to the footprint and 1.2 mm to the thickness.</li><li>Download STL and slice in Creality Print, or review the experimental G-code for a confirmed compatible printer.</li></ol><h3>Supported projects</h3><p>Pen lines, motion, finite repeats, repeat until, conditions, Boolean logic, arithmetic, trigonometry, variables, lists and My Blocks with arguments. Try Square orbit for nested calls and List hexagon for a list-driven loop. Colours and pen sizes are replaced by the settings here. Movement uses unclipped coordinates. Waits, speech and appearance changes are skipped. Empty green-flag scripts and standalone erase scripts are allowed. Use a single drawing script. Parallel drawings, stamps, random choices and interactive events are outside this version. Limit drawings to 3,500 segments. Open Print checks for a model review, test frame and physical measurement report.</p><p>For stacked models set variable <b>Z</b> to 0 first, then change it in millimetres between outlines. Each level extends to the next. Thickness sets the final level. Check stacked models in a full slicer for supports.</p><p>Only use projects you trust. Refresh to clear the class list. <a href="licenses.txt">Software credits</a></p>'))
-select(demos[0])
+on('help',()=>modal('Teacher guide','<h3>Costumes and images</h3><p>Choose Import project for an .sb3, SVG or PNG. For projects with Pen paths, choose Costume studio to switch to artwork. Select a sprite and costume. Some frames contain only a slice of a model. Add layers to combine artwork, then drag the selected layer to align it. Adjust its height and choose a flat silhouette or relief. Dark areas become taller. The result is a flat-backed model of the selected view. It cannot infer hidden sides, motion or perspective.</p><p>Simple SVG paths are converted directly. Text, images, gradients with complex effects and other elements may be traced from a rendered preview. Small details are simplified. Check the 3D model, add a backing plate for loose parts and slice the STL in Creality Print.</p><h3>Pen projects</h3><ol><li>Open <a href="https://scratch.mit.edu/projects/editor/" target="_blank" rel="noopener">Scratch</a> and add the Pen extension. Try a sample with <b>Get sample .sb3</b> and load it in Scratch.</li><li>Use one drawing sprite and one green-flag script. Start at a known position and direction, put the pen down, then move and turn. For a square, repeat 4 times, moving 100 steps and turning 90°.</li><li>Download the project from the File menu. Import it here and check the 2D paths before viewing the model.</li><li>Choose Raised lines for outlines, Filled silhouette to close interior holes, or Backing plate to connect loose pieces. A plate adds 6 mm to the footprint and 1.2 mm to the thickness.</li><li>Download STL and slice in Creality Print, or review the experimental G-code for a confirmed compatible printer.</li></ol><h3>Supported projects</h3><p>Pen lines, motion, finite repeats, repeat until, conditions, Boolean logic, arithmetic, trigonometry, variables, lists and My Blocks with arguments. Try Square orbit for nested calls and List hexagon for a list-driven loop. Colours and pen sizes are replaced by the settings here. Movement uses unclipped coordinates. Waits, speech and appearance changes are skipped. Empty green-flag scripts and standalone erase scripts are allowed. Use a single drawing script. Parallel drawings, stamps, random choices and interactive events are outside this version. Limit drawings to 3,500 segments. Open Print checks for a model review, test frame and physical measurement report.</p><p>For stacked models set variable <b>Z</b> to 0 first, then change it in millimetres between outlines. Each level extends to the next. Thickness sets the final level. Check stacked models in a full slicer for supports.</p><p>Only use projects you trust. Refresh to clear the class list. <a href="licenses.txt">Software credits</a></p>'))
 on('slice',()=>{
  try{
- check($('mode').value!=='stack','Export stacked models as STL and check them in Creality Print.')
+ check(!current.surface,'Use your slicer for costume models.');check($('mode').value!=='stack','Export stacked models as STL and check them in Creality Print.')
  let data=slice(model)
  modal('Review print layers','<p>Experimental profile · Ender-3 V3 SE · 0.4 mm nozzle · 1.75 mm PLA · 205°C / 60°C · solid fill</p><canvas id=sliceView width=900 height=360></canvas><label id=layerText for=layer></label><input type=range min=1 value=1 id=layer max='+data.preview.length+'><p>Estimated filament '+(data.fil/1000).toFixed(2)+' m · '+(data.fil*.00298).toFixed(1)+' g<br>Motion time at least '+Math.ceil(data.seconds/60)+' min, excluding heating and acceleration.</p><div class=notice>Untested on hardware. Inspect the file in a slicer before printing. If unsure, use STL and the manufacturer’s printer profile.</div><label class=check><input type=checkbox id=confirm> I verified the Ender-3 V3 SE model, stock firmware, saved levelling mesh, nozzle and PLA settings.</label><button class="primary full" disabled id=gc>Download G-code</button>')
  $('layer').oninput=()=>{
@@ -142,7 +149,7 @@ on('batch',()=>{
  let files={},pages=[],x=0,y=0,row=0,tri=[],report=[],total=0
  function flush(){if(tri.length){pages.push(stl({tris:tri}));tri=[]}x=y=row=0}
  for(let [i,item] of list.entries()){
- let m=make(item);total+=m.tris.length;check(total<600000,'Try fewer projects at once.')
+ let m=make(item);check(!m.issues.some(v=>v.includes('Mesh edges')),item.name+' needs a mesh check.');total+=m.tris.length;check(total<600000,'Try fewer projects at once.')
  let name=(i+1)+'-'+item.name.replace(/[^a-zA-Z0-9_-]/g,'_')
  if(!pack)files[name+'.stl']=stl(m)
  else{
