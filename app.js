@@ -91,8 +91,8 @@ $('stamp').onchange=$('mode').onchange=update
 on('reset',()=>{current.plate=false;$('plateArt').checked=false;$('stamp').checked=false;for(let [k,,,,v] of controls){$(k).value=v;$(k).oninput()}$('mode').value='line';choose(palette[0]);view(true);update()})
 function select(item){
  current=item;syncMode();$('sourceName').textContent=item.surface?item.surface.parts.map(p=>item.art.targets[p.i].name+' · '+(p.frame+1)).join(' + '):item.lines?'Pen drawing':'Select a costume';$('title').textContent=item.name;$('tag').textContent=item.id==null?'Scratch':'Sample'
- if(item.id!=null){last=item.id;choose(palette[last])}
- ;[...$('samples').children].forEach((el,i)=>active(el,item.id===i))
+ if(item.id!=null){last=item.id;choose(item.color||palette[last])}
+ ;[...$('samples').children].forEach((el,i)=>active(el,item.id===(el.id||i)))
  ;[...$('queue').children].forEach((el,i)=>active(el,imports[i]===item))
  view(true);update()
 }
@@ -101,7 +101,13 @@ demos.forEach((item,i)=>{
  draw(b.firstChild,build(item.lines,80,2.6,3,'line'),palette[i],true)
 })
 function save(name,bytes){let a=document.createElement('a');a.download=name;a.href=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
-on('source',()=>save(names[last]+'.sb3',sample(last)))
+on('source',()=>{
+ if(last==='thomas'){
+ let link=document.createElement('a')
+ link.href=link.download='Thomas.sb3'
+ link.click()
+ }else save(names[last]+'.sb3',sample(last))
+})
 on('export',()=>save(current.name+'.stl',stl(model)))
 function modal(title,html){$('heading').textContent=title;$('content').innerHTML=html;$('modal').showModal()}
 on('close',()=>$('modal').close())

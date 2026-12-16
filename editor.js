@@ -175,4 +175,29 @@ on('demoArt',async()=>{
  select(item);showArt()
  }catch(e){notice('error',e.message)}
 })
+const thomasButton=document.createElement('button')
+thomasButton.id='thomas'
+thomasButton.innerHTML='<canvas width=180 height=180></canvas><div>Thomas<small>Costume layers</small></div>'
+$('samples').append(thomasButton)
+async function thomasExample(){
+ const bytes=Uint8Array.from(atob(thomasCostumes),c=>c.charCodeAt(0))
+ const art=artwork(read(bytes),bytes)
+ const parts=['Thomas V2','Wheels V2'].map((name,i)=>{
+ const index=art.targets.findIndex(t=>t.name===name)
+ return {...newPart(art,index,i+1),frame:0}
+ })
+ const surface=await prepareArt(art,parts,artDefaults())
+ return {id:'thomas',name:'Thomas',color:'#2585cf',art,surface,plate:true}
+}
+const thomasSample=thomasExample()
+thomasButton.onclick=async()=>{
+ thomasButton.disabled=true
+ try{select({...await thomasSample});showArt()}
+ catch(e){notice('error',e.message)}
+ finally{thomasButton.disabled=false}
+}
 select(demos[0])
+thomasSample.then(({surface:{preview}})=>{
+ const k=176/Math.max(preview.width,preview.height),w=preview.width*k,h=preview.height*k
+ thomasButton.firstChild.getContext('2d').drawImage(preview,90-w/2,90-h/2,w,h)
+}).catch(e=>notice('error',e.message))
