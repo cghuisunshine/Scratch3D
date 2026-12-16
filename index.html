@@ -35,7 +35,7 @@
 <div class=zoom><button id=plus aria-label="Zoom in"><i data-i=plus></i></button><button id=minus aria-label="Zoom out"><i data-i=minus></i></button><button id=home aria-label="Reset view"><i data-i=fit></i></button></div><div class=hint id=hint><i data-i=rotate></i>Drag to rotate · Scroll to zoom</div></div>
 <div class="split foot"><div class=row><b id=title></b><span class=pill id=tag>Sample</span></div><small id=dims></small></div></section>
 <aside class=card><div class=split><h2>Model settings</h2><button class=link id=reset>Reset</button></div>
-<div id=trainSettings hidden><label for=trainMode>Thomas model</label><select id=trainMode><option value=solid>Freestanding train</option><option value=smart>Smart 3D</option><option value=ai>Smart 3D with AI</option><option value=relief>Costume relief</option></select><small id=trainNote>Modeled from the side view with estimated depth. STL exports a single solid without colour.</small></div>
+<div id=trainSettings hidden><label id=conversionLabel for=trainMode>Conversion</label><select id=trainMode></select><small id=trainNote>Modeled from the side view with estimated depth. STL exports a single solid without colour.</small></div>
 <div id=smartPanel hidden>
 <small>Smart 3D estimates depth from your artwork. Colours appear in the preview only.</small>
 <button class=full id=aiRefine>Refine with AI</button><button id=compareMode class="link full" hidden></button><details id=partEditor><summary id=componentCount>Edit components</summary>
@@ -61,7 +61,7 @@
 <label for=aiNotes>Details to emphasize (optional)</label>
 <textarea id=aiNotes rows=2 maxlength=600 placeholder="For example, add cab windows, wheel hubs and connecting rods."></textarea>
 </div>
-<p id=aiIntro>Choose Smart 3D with AI in Costume studio or the Thomas model selector. You can review the image before each request.</p>
+<p id=aiIntro>Choose Smart 3D with AI under Model settings or in Costume studio. You can review the image before each request.</p>
 <label for=aiEndpoint>AI endpoint</label>
 <input type=url id=aiEndpoint required autocomplete=off spellcheck=false placeholder="Enter an HTTPS URL">
 <small>Uses the AMC8 image and message format. Use a trusted service. Keep API keys out of the URL.</small>
@@ -72,4 +72,4 @@
 </dialog>
 <dialog id=building aria-labelledby=buildStatus><h2 id=buildStatus role=status>Building model…</h2><progress></progress><button id=stopBuild class=full>Cancel build</button></dialog>
 <dialog id=modal><div class=split><h2 id=heading></h2><button aria-label=Close id=close><i data-i=x></i></button></div><div id=content></div><input type=file id=file accept=".sb3,.svg,.png" multiple hidden></dialog>
-<script src=lib.js></script><script src=letter.js></script><script src=core.js></script><script src=slice.js></script><script src=drawing.js></script><script src=art.js></script><script src=train-mesh.js></script><script src=train.js></script><script src=app.js></script><script src=thomas.js></script><script src=smart-worker.js></script><script src=smart.js></script><script src=ai.js></script><script src=editor.js></script><script src=lab.js></script></html>
+<script src=lib.js></script><script src=letter.js></script><script src=core.js></script><script src=slice.js></script><script src=drawing.js></script><script src=art.js></script><script src=train-mesh.js></script><script src=train.js></script><script src="app.js?v=da5bbedb0f"></script><script src=thomas.js></script><script src="smart-worker.js?v=537beb556d"></script><script src="smart.js?v=e7f672ebf3"></script><script src="ai.js?v=ac27d80b5a"></script><script src="editor.js?v=230d3703d0"></script><script src=lab.js></script></html>

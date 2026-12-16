@@ -24,6 +24,11 @@ async function test(){
    const response=requests.length!==2?'\x60\x60\x60json\n'+JSON.stringify({parts})+'\n\x60\x60\x60':'{"parts":[{"kind":"script"}]}'
    await route.fulfill({json:{ok:true,response},headers:{'Access-Control-Allow-Origin':'*'}})
   })
+  // Simulate a cached pre-AI handler for the old, unversioned script URL.
+  await page.route('**/editor.js',route=>route.fulfill({
+   contentType:'application/javascript',
+   body:"document.getElementById('trainMode').onchange=e=>e.target.value='relief'"
+  }))
   await page.goto(pathToFileURL('index.html').href)
   await page.click('#menuToggle')
   await page.fill('#aiEndpoint','javascript:alert(1)')
@@ -89,6 +94,46 @@ async function test(){
   await page.click('#compareMode')
   await page.waitForFunction(()=>current.surface.smart.ai)
   assert.equal(requests.length,3)
+
+  // Exercise the same selector on imported costumes, Pen projects and images.
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="160" height="100"><rect x="5" y="5" width="150" height="90" fill="#2380cb"/></svg>'
+  const files=await page.evaluate(svg=>{
+   const target={name:'Box',costumes:[{name:'Box',md5ext:'box.svg',dataFormat:'svg'}],currentCostume:0,blocks:{}}
+   const project={targets:[{...target,isStage:true,name:'Stage'},target]}
+   const canvas=document.createElement('canvas')
+   canvas.getContext('2d').fillRect(10,10,200,120)
+   return {sb3:[...zipSync({'project.json':strToU8(JSON.stringify(project)),'box.svg':strToU8(svg)})],pen:[...sample(1)],png:canvas.toDataURL().split(',')[1]}
+  },svg)
+  for(const [name,buffer] of [['Box.sb3',Buffer.from(files.sb3)],['Art.svg',Buffer.from(svg)],['Image.png',Buffer.from(files.png,'base64')],['Star.sb3',Buffer.from(files.pen)]]){
+   const pen=name==='Star.sb3'
+   await page.setInputFiles('#file',{name,mimeType:'application/octet-stream',buffer})
+   await page.waitForFunction(n=>current.name===n&&model!==null,name.split('.')[0])
+   assert(await page.isVisible('#trainMode'))
+   assert.equal(await page.inputValue('#trainMode'),pen?'pen':'smart')
+   assert.equal(await page.locator('#trainMode option[value=solid]').count(),0)
+   await page.selectOption('#trainMode','ai')
+   await page.waitForSelector('#aiRequest')
+   await page.click('#aiCancel')
+   await page.waitForFunction(()=>!$('trainMode').disabled)
+   assert.equal(await page.inputValue('#trainMode'),pen?'pen':'smart')
+   if(pen){
+    await page.selectOption('#trainMode','smart')
+    await page.waitForFunction(()=>isSmart(current))
+    assert(await page.evaluate(()=>current.surface.parts[0].i===current.penIndex))
+   }
+   if(name.endsWith('.sb3')){
+    await page.selectOption('#trainMode','ai')
+    await page.click('#aiSubmit')
+    await page.waitForFunction(()=>current.surface.smart.ai)
+    await page.selectOption('#trainMode','smart')
+    await page.waitForFunction(()=>isSmart(current)&&!current.surface.smart.ai)
+   }
+   if(pen){
+    await page.selectOption('#trainMode','pen')
+    await page.waitForFunction(()=>!current.surface&&current.lines&&model)
+   }
+  }
+  assert.equal(requests.length,5)
   assert.deepEqual(errors,[])
   console.log('AI settings, request consent, editable parts, cached switching, invalid response and mobile passed.',count,'triangles')
  }finally{await browser.close()}

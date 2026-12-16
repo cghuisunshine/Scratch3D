@@ -4,7 +4,7 @@ Extract the ZIP and open index.html in a modern desktop browser. For GitHub Page
 
 ## Build a model from artwork
 
-Choose **Import project** and open an SB3, SVG or PNG. Pen drawings still open in the Pen workflow. For other projects **Smart 3D** estimates a solid from the current costumes of up to eight nearby sprites. It skips stage backdrops and thumbnails. Use **Costume studio** to change the selection, align layers, or remove a white background. Use **Build 3D model** to recalculate the parts. Rebuilding replaces component edits.
+Choose **Import project** and open an SB3, SVG or PNG. Under **Model settings → Conversion**, choose **Smart 3D** or **Smart 3D with AI** for any imported project. Pen projects open in **Pen drawing** mode. Switching to Smart 3D uses the traced strokes. To use a saved sprite costume instead, select it in Costume studio. Choose **Pen drawing** to return to the original paths. For other projects **Smart 3D** estimates a solid from the current costumes of up to eight nearby sprites. It skips stage backdrops and thumbnails. Use **Costume studio** to change the selection, align layers, or remove a white background. Use **Build 3D model** to recalculate the parts. Rebuilding replaces component edits.
 
 Compare **Artwork** with **3D model**. Drag to rotate. Open **Edit components**, select a part to highlight it in amber, adjust its shape, dimensions, position or rotation, then choose **Apply edits**. Use **Reset part** to restore that estimate. X points right, Y runs into the image, and Z points up. Mirroring repeats the part at the opposite Y offset. Dimensions use a 100-unit drawing. **Longest side** scales the final model in millimetres.
 
@@ -14,7 +14,7 @@ Smart 3D uses local colour and outline analysis. It estimates unseen sides using
 
 Open **☰ → AI settings** to save an endpoint in this browser. The default is the same service used by the AMC8 practice page. Use a trusted HTTPS endpoint or a local development server. Keep credentials on the server.
 
-Select **Smart 3D with AI** in the Thomas model selector or Costume studio, or choose **Refine with AI** on a generated model. Review the image and URL. Add optional instructions such as “Include two cab windows, mirrored wheels and raised connecting rods.” **Send & build** sends a flattened JPEG and modeling instructions including your notes. The Scratch archive, scripts, audio and original file name stay local. Cancelling after sending stops the browser waiting but cannot recall the image.
+Select **Smart 3D with AI** under Model settings or in Costume studio, or choose **Refine with AI** on a generated model. Review the image and URL. Add optional instructions such as “Include two cab windows, mirrored wheels and raised connecting rods.” **Send & build** sends a flattened JPEG and modeling instructions including your notes. The Scratch archive, scripts, audio and original file name stay local. Cancelling after sending stops the browser waiting but cannot recall the image.
 
 AI estimates can omit details or introduce loose parts. Open **Edit components** to correct the result. **Cut opening** removes a volume, for example a window through the cab. Editing, switching between cached versions and exporting the STL run locally. Rebuilding from Costume studio starts a new set of versions.
 

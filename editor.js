@@ -8,15 +8,35 @@ function describeArt(item){
  if(item.train)return '3D preset · Six fixed wheels · Hollow cab'
  return item.surface.sources.join(' + ')+' · '+(item.surface.options.relief?'Tonal relief':'Silhouette')+(model?.simplified?' · fine details simplified':'')
 }
+function surfaceMode(surface){
+ if(!surface)return null
+ if(surface.smart)return surface.smart.ai?'ai':'smart'
+ return surface.options.relief?'relief':'sil'
+}
+function syncConversion(item){
+ const menu=$('trainMode')
+ $('trainSettings').hidden=!item.art
+ if(!item.art)return
+ $('conversionLabel').textContent=item.hasTrain?'Thomas model':'Conversion'
+ const mode=item.train?'solid':surfaceMode(item.surface)||(item.lines?'pen':'')
+ menu.replaceChildren()
+ if(!mode)menu.add(new Option('Choose conversion','',false,true))
+ if(item.hasTrain)menu.add(new Option('Freestanding train','solid'))
+ if(item.lines)menu.add(new Option('Pen drawing','pen'))
+ menu.add(new Option('Smart 3D','smart'))
+ menu.add(new Option('Smart 3D with AI','ai'))
+ menu.add(new Option('Costume relief','relief'))
+ menu.add(new Option('Flat silhouette','sil'))
+ menu.value=mode
+}
 function syncMode(){
  let art=!!current.surface||!!current.train
  $('artBar').hidden=!current.art
  $('usePen').hidden=!current.lines||!art
- $('artInfo').textContent=art?describeArt(current):'Pen paths'
+ $('artInfo').textContent=art?describeArt(current):current.lines?'Pen paths':'Choose artwork'
  $('penShape').hidden=art
  $('stroke').parentElement.hidden=art
- $('trainSettings').hidden=!current.hasTrain
- $('trainMode').value=current.train?'solid':isSmart(current)?(current.surface.smart.ai?'ai':'smart'):'relief'
+ syncConversion(current)
  syncSmart()
  $('trainNote').hidden=!current.train
  $('artOpen').hidden=!current.art||!!current.train
@@ -28,36 +48,71 @@ function syncMode(){
  if(art)$('plateArt').checked=!!current.plate
  $('two').lastChild.textContent=art?'Artwork':'2D drawing'
 }
+function initialParts(item){
+ if(item.hasTrain)return trainParts(item.art)
+ if(item.lines)return [newPart(item.art,item.penIndex)]
+ return suggestLayers(item.art)
+}
+function usePen(){
+ current.lastArt=current.surface
+ current.surface=null
+ current.train=false
+ select(current)
+}
 async function chooseConversion(mode,refresh=false){
  const item=current
+ if(!mode)return
+ if(mode==='pen')return usePen()
+ const previous=item.surface||item.lastArt
+ const previousMode=surfaceMode(previous)
+ $('trainMode').disabled=true
  try{
- const previous=item.surface
- const previousMode=previous?.smart?.ai?'ai':previous?.smart?'smart':'relief'
  let next=previous
  if(mode==='solid'){
- if(!next)next=await prepareArt(item.art,trainParts(item.art),artDefaults())
- }else if(refresh||!previous||mode!==previousMode){
- const {parts,options}=previous||{parts:trainParts(item.art),options:artDefaults()}
+ if(!next)next=await prepareArt(item.art,initialParts(item),artDefaults())
+ }else if(refresh||mode!==previousMode){
  if(!refresh&&item.versions?.[mode])next=item.versions[mode]
  else if(mode==='ai'&&previous)next=await aiReconstruct(previous)
  else{
- const surface=await prepareArt(item.art,parts,{...options,smart:mode!=='relief',ai:mode==='ai'})
+ const parts=previous?.parts||initialParts(item)
+ const options={...(previous?.options||artDefaults()),smart:mode==='smart'||mode==='ai',ai:mode==='ai',relief:mode!=='sil'}
+ const surface=await prepareArt(item.art,parts,options)
+ if(current!==item)return
  next=mode==='ai'?await aiReconstruct(surface):mode==='smart'?await reconstruct(surface):surface
  }
  }
  if(current!==item)return
- if(!next){syncMode();return}
- if(previous&&previous!==next){
+ if(!next){syncConversion(item);return}
+ if(previous&&previous!==next&&previousMode!==mode){
  item.versions??={}
  item.versions[previousMode]=previous
  }
- item.surface=next;item.train=mode==='solid'
+ item.surface=next;item.lastArt=null;item.train=mode==='solid'
  select(item)
- }catch(e){if(item===current){syncMode();notice('warning',e.message+' Previous model retained.')}}
+ }catch(e){
+ if(item===current){
+ syncConversion(item)
+ notice('warning',e.message+(model?' Previous model retained.':' Open Costume studio to select artwork.'))
+ }
+ }finally{$('trainMode').disabled=false}
 }
 $('trainMode').onchange=()=>chooseConversion($('trainMode').value)
 on('aiRefine',()=>chooseConversion('ai',true))
 on('compareMode',()=>chooseConversion(current.surface.smart.ai?'smart':'ai'))
+// Give imported Pen projects a selectable costume made from their actual
+// strokes. Scratch often uses a blank or tiny sprite to draw the entire scene.
+function addPenArtwork(item){
+ const xs=item.lines.flatMap(l=>[l[0],l[2]]),ys=item.lines.flatMap(l=>[l[1],l[3]])
+ const left=Math.min(...xs),top=Math.max(...ys)
+ const w=Math.max(...xs)-left,h=top-Math.min(...ys),k=800/(Math.max(w,h)||1)
+ const path=item.lines.map(([x,y,u,v])=>'M'+(x-left)*k+' '+(top-y)*k+'L'+(u-left)*k+' '+(top-v)*k).join('')
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+(w*k+32)+'" height="'+(h*k+32)+'"><path transform="translate(16 16)" fill="none" stroke="#6243dc" stroke-width="22" stroke-linecap="round" d="'+path+'"/></svg>'
+ const art=item.art??={targets:[],assets:{}}
+ const key='penform-drawing.svg'
+ art.assets[key]=strToU8(svg)
+ item.penIndex=art.targets.length
+ art.targets.push({name:'Pen drawing',currentCostume:0,costumes:[{name:'Traced strokes',md5ext:key,dataFormat:'svg'}]})
+}
 async function importItem(f){
  let bytes=new Uint8Array(await f.arrayBuffer()),item={name:f.name.replace(/\.(sb3|svg|png)$/i,'')}
  if(/\.(png|svg)$/i.test(f.name))item.art=singleArt(f.name,bytes)
@@ -66,7 +121,8 @@ async function importItem(f){
  try{item.lines=trace(p)}catch(e){item.penError=e.message}
  try{item.art=artwork(p,bytes)}catch(e){if(!item.lines)throw e}
  }
- if(!item.lines){
+ if(item.lines)addPenArtwork(item)
+ else{
  // Match both V2 assets, so unrelated projects named Thomas keep their own artwork.
  const parts=trainParts(item.art)
  if(parts){item.hasTrain=true;item.plate=true}
@@ -191,7 +247,7 @@ function showArt(){
  try{
  const next=options.ai?await aiReconstruct(ready):options.smart?await reconstruct(ready):ready
  if(!next||current!==item)return
- item.versions=null;item.surface=next
+ item.versions=null;item.lastArt=null;item.surface=next
  }
  catch(e){notice('artProblem',e.message);return}
  item.train=false;item.artOnlyError=null
@@ -200,7 +256,7 @@ function showArt(){
  fieldsSync();schedule()
 }
 on('artOpen',showArt)
-on('usePen',()=>{current.lastArt=current.surface;current.surface=null;select(current)})
+on('usePen',usePen)
 $('plateArt').onchange=()=>{current.plate=$('plateArt').checked;update()}
 function artExample(){
  let art={targets:[],assets:{}}
