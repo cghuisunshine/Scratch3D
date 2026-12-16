@@ -17,12 +17,15 @@ function endpointURL(value){
 function aiDialog(surface){
  const dialog=$('aiDialog')
  $('aiRequest').hidden=!surface
+ $('copyPanel').hidden=!!surface
+ $('copyText').hidden=true
+ $('copyStatus').textContent='Paste into another AI and attach your .sb3 file.'
+ $('aiStorage').hidden=!surface
  $('aiIntro').hidden=!!surface
  $('aiTitle').textContent=surface?'Smart 3D with AI':'AI settings'
  $('aiSubmit').textContent=surface?'Send & build':'Save settings'
  $('aiEndpoint').value=aiEndpoint
  $('aiNotes').value=''
- $('aiStorage').textContent=surface?'This address applies to this request. Save a default in ☰ AI settings.':'The endpoint address is saved in this browser. Offline builds never contact it.'
  notice('aiError','')
  if(surface){
   const {preview}=surface,canvas=surfaceCanvas(preview.width,preview.height)
@@ -38,7 +41,6 @@ function aiDialog(surface){
    $('aiNotes').value=''
    resolve(result)
   }
-  on('aiDefault',()=>{$('aiEndpoint').value=defaultEndpoint})
   on('aiClose',()=>dialog.close())
   on('aiCancel',()=>dialog.close())
   on('aiSubmit',()=>{
@@ -58,6 +60,20 @@ function aiDialog(surface){
  })
 }
 on('menuToggle',()=>aiDialog(null))
+on('copyPrompt',async()=>{
+ const status=$('copyStatus'),field=$('copyText')
+ field.hidden=true
+ try{
+  await navigator.clipboard.writeText(modelingReference)
+  status.textContent='✓ Copied! Paste into another AI and attach your .sb3 file.'
+ }catch{
+  status.textContent='Copy the selected text below, then attach your .sb3 file in the other AI.'
+  field.value=modelingReference
+  field.hidden=false
+  field.focus()
+  field.select()
+ }
+})
 
 function modelingPrompt(notes){
  return [

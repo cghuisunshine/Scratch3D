@@ -10,6 +10,12 @@ Compare **Artwork** with **3D model**. Drag to rotate. Open **Edit components**,
 
 Smart 3D uses local colour and outline analysis. It estimates unseen sides using symmetry, recognises simple shapes and paired wheels, and can approximate a locomotive from its side profile. Complex scenes, fine features, gradients and overlapping objects can produce inaccurate parts. Parts that overlap are combined. Check the warnings for separate surfaces, adjust positions to join loose pieces, and check the STL in a slicer. The mesh budget is 250,000 triangles. Choose **Relief from dark areas** or **Flat silhouette** in Costume studio for flat-backed work.
 
+## Use another AI with your Scratch project
+
+Open **☰ → Copy prompt + build-train.py**. Paste the message into an AI that can run Python, attach your own SB3, and send it there. The message includes the modeling instructions and full Python reference. The button works offline and leaves your project and endpoint settings out of the clipboard. If clipboard access is blocked, copy the selected text manually.
+
+After editing `modeling-prompt.md` or `build-train.py`, run `python3 build-prompt.py` and include the updated bundle and page in your deployment.
+
 ## Optional Smart 3D with AI
 
 Open **☰ → AI settings** to save an endpoint in this browser. The default is the same service used by the AMC8 practice page. Use a trusted HTTPS endpoint or a local development server. Keep credentials on the server.

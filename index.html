@@ -20,6 +20,10 @@
 #aiDialog textarea{resize:vertical}
 #aiDialog small{display:block;overflow-wrap:anywhere;margin:8px 0}
 #aiDialog img{display:block;width:100%;height:150px;object-fit:contain;border:1px solid var(--line);border-radius:12px;background:white}
+#copyPrompt{margin-top:16px;color:var(--p);border-color:#dcd4fc;background:#f5f3ff;white-space:normal}
+#copyPrompt:hover{background:#ede9ff}
+#copyPrompt svg{flex:none;width:18px;height:18px}
+#aiDialog #copyText{font:13px/1.5 monospace}
 #aiDialog .actions{margin-top:18px}
 #aiDialog .actions button{white-space:normal}
 #aiDialog h2{margin:0}
@@ -64,12 +68,15 @@
 <p id=aiIntro>Choose Smart 3D with AI under Model settings or in Costume studio. You can review the image before each request.</p>
 <label for=aiEndpoint>AI endpoint</label>
 <input type=url id=aiEndpoint required autocomplete=off spellcheck=false placeholder="Enter an HTTPS URL">
-<small>Uses the AMC8 image and message format. Use a trusted service. Keep API keys out of the URL.</small>
-<button class=link id=aiDefault>Use AMC8 endpoint</button>
-<small id=aiStorage></small>
+<small id=aiStorage hidden>This address applies to this request. Save a default in ☰ AI settings.</small>
+<div id=copyPanel>
+<button type=button class=full id=copyPrompt><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/></svg>Copy prompt + build-train.py</button>
+<small id=copyStatus role=status></small>
+<textarea id=copyText hidden readonly rows=5 aria-label="Prompt and Python reference" spellcheck=false></textarea>
+</div>
 <div class=notice role=alert id=aiError hidden></div>
 <div class="split actions"><button id=aiCancel>Cancel</button><button id=aiSubmit class=primary>Save settings</button></div>
 </dialog>
 <dialog id=building aria-labelledby=buildStatus><h2 id=buildStatus role=status>Building model…</h2><progress></progress><button id=stopBuild class=full>Cancel build</button></dialog>
 <dialog id=modal><div class=split><h2 id=heading></h2><button aria-label=Close id=close><i data-i=x></i></button></div><div id=content></div><input type=file id=file accept=".sb3,.svg,.png" multiple hidden></dialog>
-<script src=lib.js></script><script src=letter.js></script><script src=core.js></script><script src=slice.js></script><script src=drawing.js></script><script src=art.js></script><script src=train-mesh.js></script><script src=train.js></script><script src="app.js?v=da5bbedb0f"></script><script src=thomas.js></script><script src="smart-worker.js?v=537beb556d"></script><script src="smart.js?v=e7f672ebf3"></script><script src="ai.js?v=ac27d80b5a"></script><script src="editor.js?v=230d3703d0"></script><script src=lab.js></script></html>
+<script src=lib.js></script><script src=letter.js></script><script src=core.js></script><script src=slice.js></script><script src=drawing.js></script><script src=art.js></script><script src=train-mesh.js></script><script src=train.js></script><script src="app.js?v=da5bbedb0f"></script><script src=thomas.js></script><script src="smart-worker.js?v=537beb556d"></script><script src="smart.js?v=e7f672ebf3"></script><script src="prompt-bundle.js?v=4e75a913e1"></script><script src="ai.js?v=4c44622ce4"></script><script src="editor.js?v=230d3703d0"></script><script src=lab.js></script></html>
