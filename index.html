@@ -45,6 +45,8 @@
 .teacherTopics details{border-bottom:1px solid var(--line);margin:0;font-size:15px}
 .teacherTopics summary{padding:14px 0;cursor:pointer;font-weight:650;color:var(--p)}
 .teacherTopics ol{padding-left:22px;margin-top:0}
+.printSteps li::marker{color:var(--p);font-weight:700}
+.printSteps h3{margin:0 0 4px;font-size:16px;line-height:1.4}
 .teacherTopics .notice{font-size:14px}
 .teacherTopics summary+*{margin-top:0}
 </style>
@@ -159,15 +161,13 @@
   <button class="primary full" id="guidePrint">Prepare Print</button>
   <details open>
    <summary>Prepare Print for Thomas 3D</summary>
-   <ol>
-    <li>Select <b>Thomas → 3D train</b> under <b>Try a sample</b>.</li>
-    <li>Click <b>Prepare Print</b> below <b>Download STL</b>.</li>
-    <li>Set <b>Supports → Auto</b>.</li>
-    <li>Click <b>Slice model</b>.</li>
-    <li>Review the layers, tick the box to confirm the settings and click <b>Download G-code</b>.</li>
+   <ol class="printSteps">
+    <li><h3>Select Thomas → 3D train.</h3>Find Thomas under <b>Try a sample</b>.</li>
+    <li><h3>Click Prepare Print below Download STL.</h3>Check the train’s size and position on the build plate.</li>
+    <li><h3>Set Supports → Auto.</h3>This lets the slicer add temporary supports under overhangs.</li>
+    <li><h3>Click Slice model.</h3>Wait for the layer preview. Allow extra time for heating when planning a supervised print.</li>
+    <li><h3>Review the layers, confirm the settings and click Download G-code.</h3>Use the layer slider or press <b>Play</b>. Check that the first layer touches the bed and look for orange supports beneath the chassis, buffers and roof. Tick the confirmation box to enable the download.</li>
    </ol>
-   <p><b>What to check</b> · Use the layer slider or press <b>Play</b>. Check that the first layer touches the bed and look for orange supports beneath the chassis, buffers and roof. Allow time for heating when planning a supervised print.</p>
-   <p><b>Class activity</b> · Compare the hand-built train with <b>Smart 3D</b>, which estimates the shape from artwork, and <b>Costume relief</b>, which has a flat back. Which version needs the least support? Compare the layer previews before printing.</p>
   </details>
   <details>
    <summary>First print · 20 mm cube or STL</summary>
