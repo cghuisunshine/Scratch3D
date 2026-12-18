@@ -69,7 +69,12 @@ async function test(){
    await page.setViewportSize({width,height:800})
    await page.click('#help')
    const guide=page.locator('#modal .teacherTopics')
-   assert(await guide.getByText('Print Thomas in 3D').isVisible())
+   assert(await guide.getByText('Prepare Print for Thomas 3D').isVisible())
+   const steps=guide.locator('details[open] ol li')
+   assert.equal(await steps.count(),5)
+   for(const [i,label] of ['Thomas → 3D train','Prepare Print','Supports → Auto','Slice model','Download G-code'].entries()){
+    assert(await steps.nth(i).getByText(label,{exact:true}).isVisible())
+   }
    for(const topic of (await guide.locator('details summary').all()).slice(1))await topic.click()
    assert(await page.evaluate(()=>$('modal').scrollWidth<=$('modal').clientWidth))
    await page.click('#guidePrint')
