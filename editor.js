@@ -51,8 +51,6 @@ function syncMode(){
  $('height').parentElement.hidden=isSolid(current)
  $('backing').hidden=!art||isSolid(current)
  $('colorLabel').textContent=current.train?'Body colour':'Preview colour'
- $('slice').hidden=art
- $('slice').style.display=art?'none':''
  if(art)$('plateArt').checked=!!current.plate
  $('two').lastChild.textContent=art?'Artwork':'2D drawing'
 }

@@ -1,4 +1,5 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>PenForm — Scratch to 3D</title>
+<link rel="stylesheet" href="print.css">
 <style>
 *{box-sizing:border-box}body{--p:#6243dc;--ink:#211f37;--mut:#68677e;--line:#e2e1eb;margin:0;font:16px/1.48 system-ui,sans-serif;color:var(--ink);background:#f7f7fb}header{background:white;border-bottom:1px solid var(--line)}nav,main{max-width:1300px;width:92%;margin:auto}nav,.row,.split,button,.seg{display:flex;align-items:center;gap:10px}.split{justify-content:space-between}nav{height:74px}strong,h1,h2,h3{letter-spacing:-.035em;margin:0}strong{font-size:24px}nav span{margin-left:auto;font-size:14px;color:var(--mut)}button,.btn,select{font:600 14px system-ui;color:inherit;cursor:pointer;background:white;border:1px solid var(--line);border-radius:10px;padding:11px 15px;justify-content:center;transition:.15s}button:hover,.btn:hover{background:#efecff;color:var(--p);border-color:#bbb0fa}button:disabled{opacity:.45;cursor:default}.primary{background:var(--p);color:white;border:0;padding:14px 21px;box-shadow:0 3px 6px #4728bc20;font-size:15px}.primary:hover{background:#5230c9;color:white}svg{width:18px;height:18px;flex:none}.brand{width:40px;height:40px}h1{font-size:clamp(29px,3vw,40px);line-height:1.18}p{color:var(--mut);margin:6px 0 0}.intro{margin:32px 0 24px}.grid{display:grid;grid-template-columns:minmax(0,1fr) 344px;gap:22px}.card{border:1px solid var(--line);border-radius:19px;background:white;box-shadow:0 3px 10px #25204405;overflow:hidden}.stage{display:flex;flex-direction:column}.scene{position:relative;background:#f0eff8;flex:1;min-height:455px;overflow:hidden}.scene canvas{position:absolute;width:100%;height:100%;cursor:grab;touch-action:none}.scene canvas:active{cursor:grabbing}.tools,.zoom,.hint{position:absolute;display:flex;gap:4px;align-items:center}.tools{top:18px;left:18px}.zoom{right:18px;bottom:18px;flex-direction:column}.tools,.zoom{background:white;padding:4px;border-radius:12px;box-shadow:0 2px 9px #20144113}.tools button,.zoom button,.seg button{border:0;padding:8px 12px;border-radius:8px}.zoom button{padding:8px}.tools .active,.seg .active{background:#ece8ff;color:#5936d5}.hint{bottom:24px;left:22px;color:#62617b;font-size:13px;gap:8px;pointer-events:none}.foot{padding:19px 23px;flex-wrap:wrap}.foot b{font-size:17px;overflow-wrap:anywhere}.foot small,small{font-size:13px;color:var(--mut)}.pill{font-size:12px;background:#eeeafe;color:#6243ce;border-radius:6px;padding:4px 8px;font-weight:650}aside{padding:22px 24px}h2{font-size:21px}hr{border:0;border-top:1px solid var(--line);margin:18px 0}label,.label{font-size:14px;font-weight:600;display:block;margin:14px 0 8px}.split.label{display:flex}.num{display:flex;align-items:center;gap:4px;border:1px solid var(--line);padding:5px 9px;border-radius:8px;font-size:13px;color:var(--mut)}input[type=number]{font:600 14px system-ui;width:53px;text-align:right;color:var(--ink);border:0;appearance:textfield}input::-webkit-inner-spin-button{appearance:none}input[type=range]{width:100%;margin:0;accent-color:var(--p);cursor:pointer;height:6px}select{width:100%;appearance:none;background:white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18'%3E%3Cpath d='M4 6l5 5 5-5' fill='none' stroke='%23575569' stroke-width='2'/%3E%3C/svg%3E") right 10px center no-repeat}.swatch{border:3px solid white;background:var(--c);border-radius:50%;width:29px;height:29px;padding:0}.swatch:hover,.swatch.active{background:var(--c);outline:2px solid var(--c)}.full{width:100%;margin-top:10px}.link{color:var(--p);border:0;padding:5px;background:transparent}.examples{margin:26px 0 14px}.samples{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.samples button{justify-content:flex-start;gap:16px;font-size:15px;padding:12px 16px;border-radius:14px}.samples .active{border-color:var(--p);box-shadow:0 0 0 1px var(--p);color:var(--p)}.samples canvas{width:60px;height:60px}.samples small{display:block;text-align:left;font-weight:400;margin-top:3px}footer{margin:28px 0 36px;color:var(--mut);font-size:14px}.notice{background:#fff1d7;color:#734311;border-radius:10px;padding:12px;font-size:14px;margin:12px 0;white-space:pre-line;overflow-wrap:anywhere}dialog{color:inherit;border:0;border-radius:20px;width:min(94%,560px);padding:26px;box-shadow:0 12px 65px #20194826}dialog::backdrop{background:#15122c66}dialog p,li{margin:12px 0}dialog h3{margin-top:20px}dialog input{accent-color:var(--p)}.drop{display:block;border:2px dashed #b9adee;padding:38px 16px;text-align:center;background:#f7f5ff;cursor:pointer;border-radius:14px;color:var(--p);font-size:17px}.drop svg{height:32px;width:32px;display:block;margin:0 auto 12px}.check{display:flex;gap:8px;align-items:baseline}.check input{flex:none}a{color:var(--p)}#queue{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:15px}#queue:empty{display:none}#queue button{overflow-wrap:anywhere;max-width:100%}#queue .active{background:#eae5ff;color:var(--p)}#sliceView{display:block;width:100%;height:180px;background:#f6f5fc;border-radius:10px}body.drag .scene{outline:4px dashed var(--p);outline-offset:-6px}
 @media(max-width:940px){.grid{grid-template-columns:minmax(0,1fr) 305px;gap:12px}.samples{grid-template-columns:1fr 1fr}aside{padding:18px}.foot{padding:14px}}@media(max-width:720px){.grid{display:block}.scene{min-height:380px}aside{margin-top:15px}nav span{display:none}nav button{margin-left:auto}.intro{align-items:start;flex-direction:column;margin:24px 0 16px}.intro button{width:100%}.samples button{padding:8px;gap:6px;font-size:14px}.samples canvas{width:42px;height:42px}.samples small{font-size:12px}.hint{bottom:15px;left:12px}.zoom{right:10px}.examples h2{font-size:18px}.examples button{font-size:13px}nav{height:64px}.foot b{font-size:15px}}
@@ -67,7 +68,7 @@
 </details></div>
 <div id=penShape><label for=mode>Shape</label><select id=mode><option value=line>Raised lines</option><option value=solid>Filled silhouette</option><option value=plate>Backing plate</option><option value=stack>Stack by Z variable</option></select></div><div id=backing hidden><label class=check><input id=plateArt type=checkbox> Add a backing plate</label><small>Joins loose parts and adds 1.2 mm underneath. Export as STL for your slicer.</small></div>
 <div hidden id=engrave><label class=check><input type=checkbox id=stamp>Engrave project name</label><small>Uses up to 16 characters from the filename. Use initials for privacy.</small></div><div id=sliders></div><div class=label id=colorLabel>Preview colour</div><div class=row id=colors></div>
-<div id=warning class=notice hidden></div><hr><button id=export class="primary full"><i data-i=download></i>Download STL</button><button id=slice class=full><i data-i=printer></i>Prepare G-code</button></aside></div>
+<div id=warning class=notice hidden></div><hr><button id=export class="primary full"><i data-i=download></i>Download STL</button><button id=slice class=full><i data-i=printer></i>Prepare Print</button></aside></div>
 <div class="split examples"><h2>Try a sample</h2><button class=link id=source><i data-i=download></i>Get sample .sb3</button></div><div class=samples id=samples></div>
 <footer class=split><span>Drop .sb3, .glb, .svg or .png files anywhere to import.</span><button class=link id=batch>Class exports</button></footer></main>
 <dialog id=aiDialog aria-labelledby=aiTitle>
@@ -91,6 +92,60 @@
 <div class="split actions"><button id=aiCancel>Cancel</button><button id=aiSubmit class=primary>Save settings</button></div>
 </dialog>
 <input id=meshFile type=file accept=".glb" hidden>
+<dialog id="printDesk" aria-labelledby="printTitle">
+ <div class="split"><div><h2 id="printTitle">Prepare Print</h2><small>Ender-3 V3 SE · 0.4 mm nozzle · 1.75 mm PLA</small></div><button id="closePrint" aria-label="Close print workspace"><i data-i=x></i></button></div>
+ <div class="printGrid">
+  <div>
+   <div class="split"><b id="printName"></b><small id="printDims"></small></div>
+   <div class="printTools"><button id="useModel">Current model</button><button id="useCube">20 mm cube</button><button id="useSTL">Open STL</button><input id="stlFile" type="file" accept=".stl" hidden></div>
+   <canvas id="plateView" aria-label="3D build plate and layer preview"></canvas>
+   <div class="split"><small id="plateHint">Drag to orbit · Scroll to zoom · 10 mm grid</small><button id="fitPlate">Reset view</button></div>
+   <div id="reviewLayers" hidden>
+    <div class="printTools"><button id="playLayers">Play</button><input id="layer" aria-label="Print layer" type="range" min="1"><b id="layerText"></b></div>
+    <div class="printKey"><span style="--tone:#6243dc">Walls &amp; adhesion</span><span style="--tone:#09877f">Infill</span><span style="--tone:#dc651e">Supports</span><span style="--tone:#9594ac">Travel</span></div>
+    <div id="printStats"></div>
+   </div>
+   <div id="printWarning" class="notice" role="status" hidden></div>
+  </div>
+  <div>
+   <h3>Placement</h3><small>220 × 220 × 250 mm · Base on bed</small>
+   <div class="printFields">
+    <label>Scale %<input type="number" id="pScale" value="100" min="0.01" max="10000" step="any"></label>
+    <label>X offset mm<input type="number" id="pX" value="0" min="-110" max="110" step="any"></label>
+    <label>Y offset mm<input type="number" id="pY" value="0" min="-110" max="110" step="any"></label>
+   </div>
+   <div class="printTools"><button id="turnX">X +90°</button><button id="turnY">Y +90°</button><button id="turnZ">Z +90°</button><button id="centrePlate">Centre</button></div>
+   <hr><h3>Standard PLA</h3>
+   <div class="printFields">
+    <label>Layer mm<select id="pLayer"><option>0.16</option><option selected>0.20</option><option>0.24</option></select></label>
+    <label>Infill %<input id="pFill" type="number" min="0" max="100" value="15"></label>
+    <label>Supports<select id="pSupport"><option>Off</option><option>Auto</option></select></label>
+   </div>
+   <details id="printAdvanced"><summary>Temperature &amp; adhesion</summary>
+    <div class="printFields">
+     <label>Nozzle °C<input id="pNozzle" type="number" min="190" max="220" value="200"></label>
+     <label>Bed °C<input id="pBed" type="number" min="45" max="65" value="60"></label>
+     <label>Adhesion<select id="pAdhesion"><option value="skirt">Skirt</option><option value="brim">Brim</option><option value="none">None</option></select></label>
+    </div><small>Match the temperatures on your PLA spool.</small>
+   </details>
+   <div id="printError" role="alert" class="notice" hidden></div>
+   <progress id="printProgress" max="100" hidden></progress>
+   <button class="full primary" id="runPrint">Slice model</button>
+   <div id="printReady" hidden>
+    <label id="confirmPrint"><input id="confirm" type="checkbox"> I checked the layers, stock Ender-3 V3 SE firmware, saved levelling mesh, 0.4 mm nozzle and PLA settings.</label>
+    <button class="full primary" id="gc" disabled>Download G-code</button>
+   </div>
+   <small>Experimental · Untested on hardware. Review overhangs, supports and the first layer before printing.</small>
+   <details class="printGuide"><summary>Print from an SD card</summary>
+    <svg viewBox="0 0 300 68" role="img" aria-label="G-code file to SD card to printer" fill="none" stroke="#6243dc" stroke-width="2" stroke-linejoin="round">
+     <path d="M22 6h24l10 10v29H22zM46 6v10h10M29 25h19m-19 8h14M72 26h42l-6-6m6 6-6 6M133 6h23l10 10v29h-33zM139 10v10m5-10v10m5-10v10M182 26h42l-6-6m6 6-6 6M240 42V7h39v35m-39-20h39m-24 0v6h7v-6m-27 15h49v8h-49z"/>
+     <g font-size="12" text-anchor="middle" fill="#211f37" stroke="none"><text x="39" y="62">.gcode</text><text x="149" y="62">SD card</text><text x="260" y="62">Print</text></g>
+    </svg>
+    Copy the downloaded file to the card, safely eject it and insert it in the printer. Clear the bed, load PLA and verify levelling. Choose Print with the knob, select the file and watch the first layer. Stop if it scrapes or fails to stick. Stay with the printer.
+   </details>
+  </div>
+ </div>
+</dialog>
 <dialog id=building aria-labelledby=buildStatus><h2 id=buildStatus role=status>Building model…</h2><progress></progress><button id=stopBuild class=full>Cancel build</button></dialog>
-<dialog id=modal><div class=split><h2 id=heading></h2><button aria-label=Close id=close><i data-i=x></i></button></div><div id=content></div><input type=file id=file accept=".sb3,.svg,.png,.glb" multiple hidden></dialog>
-<script src=lib.js></script><script src=letter.js></script><script src="core.js?v=10ac43b1fe"></script><script src=slice.js></script><script src=drawing.js></script><script src=art.js></script><script src=train-mesh.js></script><script src=train.js></script><script src="app.js?v=4a785a356c"></script><script src=thomas.js></script><script src="smart-worker.js?v=537beb556d"></script><script src="smart.js?v=778c038874"></script><script src="prompt-bundle.js?v=4e75a913e1"></script><script src="ai.js?v=d07ef470cd"></script><script src="editor.js?v=370a83d80e"></script><script src="glb.js?v=047c203329"></script><script src="edward-mesh.js?v=e6eff8a9a9"></script><script src="sketchfab.js?v=db3ccd6979"></script><script src="lab.js?v=32d76dd21e"></script></html>
+<dialog id=modal><div class=split><h2 id=heading></h2><button aria-label=Close id=close><i data-i=x></i></button></div><div id=content></div><input type=file id=file accept=".sb3,.svg,.png,.glb,.stl" multiple hidden></dialog>
+<script src=lib.js></script><script src=letter.js></script><script src="core.js?v=10ac43b1fe"></script><script src="slice.js?v=print1"></script><script src=drawing.js></script><script src=art.js></script><script src=train-mesh.js></script><script src=train.js></script><script src="app.js?v=print1"></script><script src=thomas.js></script><script src="smart-worker.js?v=537beb556d"></script><script src="smart.js?v=778c038874"></script><script src="prompt-bundle.js?v=4e75a913e1"></script><script src="ai.js?v=d07ef470cd"></script><script src="editor.js?v=print1"></script><script src="glb.js?v=047c203329"></script><script src="edward-mesh.js?v=e6eff8a9a9"></script><script src="sketchfab.js?v=db3ccd6979"></script><script src="lab.js?v=print1"></script><script src="print.js"></script></html>

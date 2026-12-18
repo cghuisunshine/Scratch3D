@@ -12,6 +12,12 @@ async function test(){
   page.on('pageerror',e=>errors.push(e))
   page.setDefaultTimeout(15000)
   await page.goto(pathToFileURL('index.html').href)
+  async function checkPrintPlacement(){
+   await page.click('#slice')
+   assert.equal(await page.textContent('#printError'),'')
+   assert(await page.isEnabled('#runPrint'))
+   await page.click('#closePrint')
+  }
   const car='<svg xmlns="http://www.w3.org/2000/svg" width="200" height="150"><rect x="10" y="55" width="180" height="50" fill="#ed4337"/><rect x="50" y="22" width="94" height="34" fill="#3497df"/><circle cx="50" cy="103" r="22" fill="#222"/><circle cx="150" cy="103" r="22" fill="#222"/></svg>'
   const bytes=await page.evaluate(svg=>{
    const t={name:'Vehicle',costumes:[{name:'car',dataFormat:'svg',md5ext:'toy.svg'}],blocks:{},currentCostume:0,visible:true}
@@ -22,6 +28,7 @@ async function test(){
   await page.waitForFunction(()=>current.name==='Novel'&&isSmart(current))
   assert.equal(await page.evaluate(()=>current.surface.parts.length),1)
   assert.equal(await page.evaluate(()=>current.surface.smart.parts.filter(p=>p.kind==='wheel'&&p.pair).length),2)
+  await checkPrintPlacement()
   await page.click('#componentCount')
   await page.selectOption('#component','1')
   await page.fill('#part-depth','38')
@@ -40,6 +47,7 @@ async function test(){
   await page.selectOption('#method','sil')
   await page.click('#applyArt')
   await page.waitForFunction(()=>!!model.layers)
+  await checkPrintPlacement()
   await page.click('#thomas')
   await page.waitForFunction(()=>model.train)
   await page.selectOption('#trainMode','smart')
