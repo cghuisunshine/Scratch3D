@@ -42,6 +42,11 @@
 .onlineCube{background:#e6f4ff;color:#1966a9;border-radius:12px;display:grid;place-items:center;width:52px;height:52px;flex:none}
 .onlineCube svg{width:30px;height:30px}
 @media(max-width:720px){.viewerChoices{grid-template-columns:1fr;gap:4px}.onlineCube{width:34px;height:36px}.onlineCube svg{width:23px;height:23px}}
+.teacherTopics details{border-bottom:1px solid var(--line);margin:0;font-size:15px}
+.teacherTopics summary{padding:14px 0;cursor:pointer;font-weight:650;color:var(--p)}
+.teacherTopics ol{padding-left:22px;margin-top:0}
+.teacherTopics .notice{font-size:14px}
+.teacherTopics summary+*{margin-top:0}
 </style>
 <header><nav><svg viewBox="0 0 40 40" class=brand><rect width="40" height="40" rx="12" fill="#6243dc"/><path fill="#fff" d="M6 15 20 7l14 8-14 8z"/><path fill="none" stroke="white" stroke-width="2.6" stroke-linejoin="round" d="m7 21 13 7 13-7M7 26l13 7 13-7"/></svg><strong>PenForm</strong><span class=row><i data-i=lock></i> Offline by default</span><button id=lab aria-label="Print checks" title="Print checks"><i data-i=printer></i>Print checks</button><button id=help aria-label="Teacher guide" title="Teacher guide"><i data-i=book></i>Teacher guide</button><button id=menuToggle title="AI settings" aria-label="Menu · AI settings" aria-haspopup="dialog" aria-controls="aiDialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button></nav></header>
 <main><div class="split intro"><div><h1>Scratch to 3D</h1><p>Turn Scratch drawings and sprite costumes into printable models.</p></div><div class="row actions"><button id=demoArt>Try costume studio</button><button class=primary id=upload><i data-i=upload></i>Import project</button></div></div>
@@ -147,5 +152,76 @@
  </div>
 </dialog>
 <dialog id=building aria-labelledby=buildStatus><h2 id=buildStatus role=status>Building model…</h2><progress></progress><button id=stopBuild class=full>Cancel build</button></dialog>
+<template id="teacherGuide">
+ <div class="teacherTopics">
+  <p>Use <b>Prepare Print</b> below <b>Download STL</b> to make G-code in this browser. No Creality Print installation is needed.</p>
+  <div class="notice"><b>Experimental · Untested on hardware</b><br>Only use this profile with a stock Ender-3 V3 SE, a 0.4 mm nozzle, 1.75 mm PLA and a saved levelling mesh. An adult should supervise the entire print.</div>
+  <button class="primary full" id="guidePrint">Prepare Print</button>
+  <details open>
+   <summary>Print Thomas in 3D</summary>
+   <ol>
+    <li>Close this guide and choose <b>Try a sample → Thomas</b>. Under <b>Thomas model</b>, keep <b>Freestanding train</b>. The default length is 80 mm. The wheels are fixed.</li>
+    <li>Drag to inspect the underside. Choose <b>Prepare Print</b>, set <b>Supports → Auto</b> and select <b>Slice model</b>.</li>
+    <li>Move the layer slider or press <b>Play</b>. Look for orange supports beneath the chassis, buffers and roof. Check that the first layer touches the bed and that details have support as they appear.</li>
+    <li>Review the estimated time and PLA use. Allow extra time for heating. If the print will outlast the supervised session, choose a smaller model.</li>
+   </ol>
+   <p><b>Class activity</b> · Compare the hand-built train with <b>Smart 3D</b>, which estimates the shape from artwork, and <b>Costume relief</b>, which has a flat back. Which version needs the least support? Compare the layer previews before printing.</p>
+  </details>
+  <details>
+   <summary>First print · 20 mm cube or STL</summary>
+   <p>In <b>Prepare Print</b>, choose <b>20 mm cube</b> for a first test, <b>Current model</b> for your design or <b>Open STL</b> for one ASCII or binary STL. Export a 3MF model as STL first.</p>
+   <p>Check dimensions in millimetres. Rotate to put a flat face down, then choose <b>Centre</b>. Leave the orange strip clear for priming.</p>
+   <p>For the cube, start with 0.20 mm layers, 15% infill, supports off and a skirt. Check the 200°C nozzle and 60°C bed defaults against the spool label under <b>Temperature &amp; adhesion</b>. Slice and look for 100 layers.</p>
+   <p>Purple shows walls and adhesion, green shows fill, orange shows supports and grey shows travel. After the cube cools, measure each side and compare it with 20 mm.</p>
+  </details>
+  <details>
+   <summary>Download G-code and print from an SD card</summary>
+   <ol>
+    <li>Review the layers and verify the printer and material. Tick the confirmation box to enable <b>Download G-code</b>. Changing settings clears the preview and requires another slice.</li>
+    <li>Copy the downloaded <b>.gcode</b> file to the SD card. Eject the card safely and insert it into the printer. Keep the STL for editing or slicing again.</li>
+    <li>Clear the bed, load PLA and verify levelling. Use the printer knob to choose <b>Print</b> and select the file. Stop if the nozzle scrapes or the first layer fails to stick. Keep hands away from hot and moving parts.</li>
+   </ol>
+  </details>
+  <details>
+   <summary>When slicing or downloading is blocked</summary>
+   <p><b>Outside the build area</b> · Centre the model or reduce its scale. Leave room for the skirt or brim.</p>
+   <p><b>Open mesh or overlapping edges</b> · Repair the source mesh or try another model. For separate Pen strokes, try a backing plate.</p>
+   <p><b>Missing download</b> · Wait for slicing to finish. Resolve any error, review the layers and check the confirmation box. <b>Print checks</b> opens the measurement tools.</p>
+  </details>
+  <h3>Build a model</h3>
+  <details>
+   <summary>Pen projects</summary>
+   <ol><li>Open <a href="https://scratch.mit.edu/projects/editor/" target="_blank" rel="noopener">Scratch</a> and add the Pen extension. Try a sample with <b>Get sample .sb3</b> and load it in Scratch.</li>
+    <li>Use one drawing sprite and one green-flag script. Start at a known position and direction, put the pen down, then move and turn. For a square, repeat 4 times, moving 100 steps and turning 90°.</li>
+    <li>Download the project from the File menu. Import it here and check the 2D paths before viewing the model.</li>
+    <li>Choose Raised lines for outlines, Filled silhouette to close interior holes, or Backing plate to connect loose pieces. A plate adds 6 mm to the footprint and 1.2 mm to the thickness.</li>
+    <li>Choose Prepare Print to open an STL or try the 20 mm cube. Slice locally, inspect layers and download G-code for the stock Ender-3 V3 SE with PLA.</li></ol>
+  </details>
+  <details>
+   <summary>Supported projects</summary>
+   <p>Pen lines, motion, finite repeats, repeat until, conditions, Boolean logic, arithmetic, trigonometry, variables, lists and My Blocks with arguments. Try Square orbit for nested calls and List hexagon for a list-driven loop. Colours and pen sizes are replaced by the settings here. Movement uses unclipped coordinates. Waits, speech and appearance changes are skipped. Empty green-flag scripts and standalone erase scripts are allowed. Use a single drawing script. Parallel drawings, stamps, random choices and interactive events are outside this version. Limit drawings to 3,500 segments. Open Print checks for a model review, test frame and physical measurement report.</p>
+   <p>For stacked models set variable <b>Z</b> to 0 first, then change it in millimetres between outlines. Each level extends to the next. Thickness sets the final level. Review stacked models for supports in Prepare Print.</p>
+  </details>
+  <details>
+   <summary>Costumes and images</summary>
+   <p>Choose Import project for an .sb3, SVG or PNG. For projects with Pen paths, choose Costume studio to switch to artwork. Select a sprite and costume. Some frames contain only a slice of a model. Add layers to combine artwork, then drag the selected layer to align it. Adjust its height and choose a flat silhouette or relief. Dark areas become taller. The result is a flat-backed model of the selected view. It cannot infer hidden sides, motion or perspective.</p>
+   <p>Simple SVG paths are converted directly. Text, images, gradients with complex effects and other elements may be traced from a rendered preview. Small details are simplified. Check the 3D model, add a backing plate for loose parts and choose Prepare Print.</p>
+  </details>
+  <details>
+   <summary>Smart 3D</summary>
+   <p>Import a Scratch project, SVG or PNG. Smart 3D uses nearby visible sprites and estimates shapes from their colours and outlines. Compare Artwork and 3D model. Open Edit components to highlight a part, correct its shape and dimensions, then choose Apply edits. Mirrored parts use opposite Y offsets.</p>
+   <p>Choose Costume studio to add or remove layers, or switch to Relief or Flat silhouette. Rebuilding replaces component edits. Check for loose parts and supports in your slicer. STL files do not contain colour.</p>
+  </details>
+  <details>
+   <summary>Sketchfab</summary>
+   <p>Choose Edward under Try a sample, or paste a model URL in Import project. Use the online viewer to capture artwork for Costume studio. Import a downloaded GLB to keep the original mesh. Check for loose parts and open edges before printing. Edward also has two hand-built offline print models.</p>
+  </details>
+  <details>
+   <summary>Optional AI reconstruction</summary>
+   <p>Use the menu in the top right to set a trusted AI endpoint. Choose Smart 3D with AI in Model settings or Costume studio. For Pen projects the selector starts with traced strokes. Choose a sprite in Costume studio to model its costume instead. Review the image, add optional details, then choose Send &amp; build to send the preview and instructions. Subsequent component edits and STL export run locally. Check the result for loose pieces and missing details.</p>
+  </details>
+  <p>Only use projects you trust. Refresh to clear the class list. <a href="licenses.txt">Software credits</a></p>
+ </div>
+</template>
 <dialog id=modal><div class=split><h2 id=heading></h2><button aria-label=Close id=close><i data-i=x></i></button></div><div id=content></div><input type=file id=file accept=".sb3,.svg,.png,.glb,.stl" multiple hidden></dialog>
-<script src=lib.js></script><script src=letter.js></script><script src="core.js?v=10ac43b1fe"></script><script src="slice.js?v=print1"></script><script src=drawing.js></script><script src=art.js></script><script src=train-mesh.js></script><script src=train.js></script><script src="app.js?v=print1"></script><script src=thomas.js></script><script src="smart-worker.js?v=537beb556d"></script><script src="smart.js?v=778c038874"></script><script src="prompt-bundle.js?v=4e75a913e1"></script><script src="ai.js?v=d07ef470cd"></script><script src="editor.js?v=print1"></script><script src="glb.js?v=047c203329"></script><script src="edward-mesh.js?v=e6eff8a9a9"></script><script src="sketchfab.js?v=db3ccd6979"></script><script src="lab.js?v=print1"></script><script src="print.js"></script></html>
+<script src=lib.js></script><script src=letter.js></script><script src="core.js?v=10ac43b1fe"></script><script src="slice.js?v=print1"></script><script src=drawing.js></script><script src=art.js></script><script src=train-mesh.js></script><script src=train.js></script><script src="app.js?v=4f85c1b36d"></script><script src=thomas.js></script><script src="smart-worker.js?v=537beb556d"></script><script src="smart.js?v=778c038874"></script><script src="prompt-bundle.js?v=4e75a913e1"></script><script src="ai.js?v=d07ef470cd"></script><script src="editor.js?v=print1"></script><script src="glb.js?v=047c203329"></script><script src="edward-mesh.js?v=e6eff8a9a9"></script><script src="sketchfab.js?v=db3ccd6979"></script><script src="lab.js?v=print1"></script><script src="print.js"></script></html>

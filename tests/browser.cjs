@@ -63,6 +63,19 @@ async function test(){
   await page.waitForFunction(()=>!!model.layers)
   await page.click('#samples button:first-child')
   assert(await page.evaluate(()=>!!current.lines&&!!model))
+  await page.click('#thomas')
+  await page.waitForFunction(()=>model.train)
+  for(const width of [1280,390]){
+   await page.setViewportSize({width,height:800})
+   await page.click('#help')
+   const guide=page.locator('#modal .teacherTopics')
+   assert(await guide.getByText('Print Thomas in 3D').isVisible())
+   for(const topic of (await guide.locator('details summary').all()).slice(1))await topic.click()
+   assert(await page.evaluate(()=>$('modal').scrollWidth<=$('modal').clientWidth))
+   await page.click('#guidePrint')
+   assert.equal(await page.innerText('#printName'),'Thomas')
+   await page.click('#closePrint')
+  }
   assert.deepEqual(errors,[])
   console.log('Offline import, component editing, cancellation, batch, modes and STL passed.')
  }finally{await browser.close()}
